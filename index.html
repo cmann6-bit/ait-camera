@@ -31,6 +31,20 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #armX.full{background:var(--c);color:#fff}
 #vid.mirror{transform:scaleX(-1)}
 #camPickBox[hidden]{display:none}
+#aiConf{position:absolute;inset:0;z-index:6;background:#000c;display:grid;place-items:center;padding:16px}
+#aiConf[hidden]{display:none}
+#aiConf .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid var(--A);border-radius:16px;padding:16px}
+#aiConf h3{margin:0 0 10px;font-size:18px}
+#aiConf .acRow{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+#aiConf .acRow img{width:84px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#222}
+#aiConf .acRow b{font-size:18px}
+#aiConf .as{width:100%;min-height:52px;border-radius:12px;background:var(--A);font-weight:700;margin-bottom:10px;font-size:16px}
+#aiConf .as[hidden]{display:none}
+#aiConf #acList{margin:6px 0 10px;max-height:240px;overflow:auto;background:#14171c;border:1px solid var(--line);border-radius:12px}
+#aiConf #acList:empty{display:none}
+#aiConf #acList button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
+#aiConf #acList button small{display:block;color:var(--mut);font-size:12px}
+#aiConf .no{width:100%;min-height:46px;border-radius:12px;background:#ffffff14;font-weight:700}
 </style>
 </head>
 <body>
@@ -186,6 +200,11 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <input class="f" id="pkq" placeholder="Search the list" autocomplete="off" aria-label="Search the list">
       <div id="pkl"></div>
     </div>
+    <div id="aiConf" hidden role="dialog" aria-label="Confirm asset"><div class="box"><h3 id="acT">AI thinks this is</h3><div class="acRow"><img id="acImg" alt=""><b id="acName"></b></div>
+      <button class="as" id="acYes">✓ Yes, that’s it</button>
+      <input class="f" id="acQ" placeholder="Not right? Search the asset list" autocomplete="off" enterkeyhint="search">
+      <div id="acList" class="asug"></div>
+      <button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
     <div id="ask" hidden role="dialog" aria-label="Also save to Assets"><div class="box"><div style="display:flex;align-items:center;gap:8px"><h3 id="askT" style="flex:1">Already photographed</h3><button class="ib" id="askX" aria-label="Cancel">✕</button></div><p id="askItem"></p><div id="askList"></div><button class="no" id="askNo">No — Licensing only</button></div></div>
     <div id="flash"></div>
     <div id="toast"></div>
@@ -349,7 +368,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v87';
+const VER='camera v88';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -513,15 +532,32 @@ $('pkAi').addEventListener('click',()=>startAiName(false));
 $('pkAiA').addEventListener('click',()=>startAiName(true));
 const aiHold={};
 async function aiNameSet(c,sk,ser){const ms=metas().filter(p=>p.center===c&&p.sk===sk&&p.ser===ser&&p.cat==='A');if(!ms.length)return;
-  ms.forEach(m=>aiHold[m.id]=Date.now());
+  ms.forEach(m=>aiHold[m.id]=Infinity);   /* hold syncing until the name is confirmed */
+  const names=items('A').map(i=>i.n);let guess='';
+  toast('\u2728 AI is naming the asset\u2026');
   try{const imgs=[];for(const m of ms.slice(0,4)){const p=await get(m.id);if(p)imgs.push(await shrink(p.data,1024,.85))}
-    const names=items('A').map(i=>i.n);
     const r=await aiCall(imgs,`These photos show one piece of body shop equipment. Some may be sideways. Which ONE asset type from this list is it (exact text)?\n${names.join('\n')}\nReturn {"name":"exact text from the list","confidence":0 to 1}`);
-    if(r.name&&names.includes(r.name)){for(const m of ms){const p=await get(m.id);if(!p)continue;markChanged(p);p.label=r.name;await put(p)}
-      toast(`\u2728 AI named ${ms.length} photo${ms.length>1?'s':''}: ${r.name}`);drawCounts()}
-    else toast('AI couldn\u2019t tell which asset this is \u2014 photos kept as Assets')}
+    if(r.name&&names.includes(r.name))guess=r.name}
   catch(e){toast('AI naming didn\u2019t work: '+(e.message||e))}
+  const pick=await aiConfirm(guess,ms[0].thumb||'');
+  try{if(pick){for(const m of ms){const p=await get(m.id);if(!p)continue;if(p.label!==pick){markChanged(p);p.label=pick;await put(p)}}
+      toast(`${ms.length} photo${ms.length>1?'s':''} filed as ${pick}`);drawCounts()}
+    else toast('Kept as Assets')}
   finally{ms.forEach(m=>delete aiHold[m.id]);updNet();sync()}}
+/* ask: is the AI's pick right? Yes / pick another from the list / keep unnamed */
+function aiConfirm(guess,thumb){return new Promise(res=>{
+  const done=v=>{$('aiConf').hidden=true;['acYes','acKeep'].forEach(i=>$(i).onclick=null);$('acList').onclick=null;$('acQ').oninput=null;res(v)};
+  $('acT').textContent=guess?'\u2728 AI thinks this is':'AI couldn\u2019t tell \u2014 which asset is it?';
+  $('acName').textContent=guess||'Pick from the list';$('acImg').src=thumb||'';$('acImg').hidden=!thumb;
+  $('acYes').hidden=!guess;$('acQ').value='';
+  const draw=()=>{const q=$('acQ').value.trim().toLowerCase(),qw=q.split(/[^a-z0-9]+/).filter(Boolean);
+    const words=n=>n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const all=items('A'),hits=qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):(guess?[]:all);
+    $('acList').innerHTML=hits.slice(0,60).map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d?`<small>${esc(it.d)}</small>`:''}</button>`).join('')};
+  $('acQ').oninput=draw;draw();
+  $('acYes').onclick=()=>done(guess);$('acKeep').onclick=()=>done('');
+  $('acList').onclick=e=>{const b=e.target.closest('[data-an]');if(b)done(b.dataset.an)};
+  $('aiConf').hidden=false})}
 $('pkDetA').addEventListener('click',()=>startDet(true));
 const gA={},openG=new Set();let gACtr='',focusG='';
 const grpOf=(k,n)=>{const it=items(k).find(x=>x.n===n);return it&&it.g&&it.s?items(k).filter(x=>x.g===it.g):[]};
@@ -799,7 +835,7 @@ async function sync(){
       if(queue.length)break;   /* taking photos comes first; sync picks up again after */
       /* wait for AI to file it, but never more than 2 minutes */
       if(aiQ.includes(m.id)&&aiOn()&&navigator.onLine&&Date.now()-(aiQAt[m.id]||0)<120000)continue;
-      if(aiHold[m.id]&&Date.now()-aiHold[m.id]<120000)continue;
+      if(aiHold[m.id]&&(aiHold[m.id]===Infinity||Date.now()-aiHold[m.id]<120000))continue;
       if(armed&&armed.aiName&&m.sk===armed.sk&&m.ser===armed.ser&&m.center===$('center').value)continue;   /* still taking this AI set */
       try{
       syncProg=`sending ${++i} of ${todo.length}`;drawPend();
