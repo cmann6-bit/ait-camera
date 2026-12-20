@@ -184,7 +184,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cat.lock{opacity:.35;filter:grayscale(.6)}
 .cat b{font-size:calc(var(--s)*.42);line-height:1;font-weight:800}
 .cat small{position:absolute;bottom:9px;font-size:10px;font-weight:600;opacity:.9}
-.cat i{position:absolute;top:-4px;right:-4px;font-style:normal;font-size:12px;font-weight:700;background:#fff;color:#000;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px}
+.cat i{display:none!important;position:absolute;top:-4px;right:-4px;font-style:normal;font-size:12px;font-weight:700;background:#fff;color:#000;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px}
 .cat i:empty{display:none}
 .cat[data-k=W]{order:1}.cat[data-k=T]{order:2}.cat[data-k=H]{order:3}.cat[data-k=L]{order:4}.cat[data-k=C]{order:5}.cat[data-k=A]{order:6}
 @media (orientation:landscape){#pad{--s:min(76px,calc((100vh - 110px)/3));grid-template-columns:repeat(2,var(--s));align-content:center}.cat[data-k=W]{order:1}.cat[data-k=A]{order:2}.cat[data-k=T]{order:3}.cat[data-k=C]{order:4}.cat[data-k=H]{order:5}.cat[data-k=L]{order:6}}
@@ -389,7 +389,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v111';
+const VER='camera v112';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
