@@ -1,0 +1,13 @@
+# AIT Camera: force https (the camera only works on https) and always load the newest app
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+<FilesMatch "(index\.html|sw\.js)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+DirectoryIndex index.html
+# keep the updater and its log private
+<FilesMatch "^(update\.php|\.deploy.*)$">
+  Require all denied
+</FilesMatch>

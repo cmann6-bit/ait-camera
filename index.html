@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" id="vp" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script>try{if(window.top===window)document.getElementById("vp").content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"}catch(e){}</script>
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>AIT Camera</title>
+<meta name="claude:search" content="A phone camera app with six big category buttons: W for waste, A for assets, L for licensing, C for center, H for hero and T for trash. Pick an item from a list, then tap the big bar to keep photographing it. Each photo is tagged with a 4-digit center number and kept on the phone while offline and synced when a connection returns.">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--ink:#f2f4f7;--mut:#9aa3ad;--line:#262b31;--W:#e8762c;--A:#2f80ed;--L:#9b51e0;--C:#1fa36a;--H:#c99a06;--T:#6b7480}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{touch-action:manipulation}
+.sb{touch-action:pan-y}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;top:0;left:0;right:0;height:var(--h,100dvh);display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
+@media (orientation:landscape){#app{grid-template-columns:1fr auto;grid-template-rows:auto 1fr}#top{grid-column:1/-1}#pad{grid-row:2;grid-column:2;grid-template-columns:repeat(2,var(--s));align-content:center;padding:8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) 10px}}
+#top{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));background:#000a;z-index:2}
+#center{width:7.5ch;flex:none;text-align:center;letter-spacing:.08em;font-weight:700;background:#ffffff14;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
+#center::placeholder{color:var(--mut);letter-spacing:0;font-weight:400}
+#center.bad{border-color:#e04b4b;background:#e04b4b22}
+.pill#net{margin-left:auto}
+#ver{font-size:10px;color:var(--mut);margin-left:-4px;align-self:flex-end;padding-bottom:4px}
+.pill{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#e04b4b}
+.on .dot{background:#2ecc71}
+.ib{min-width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:14px;font-weight:600;padding:0 10px;background:#ffffff12}
+#view{position:relative;overflow:hidden;background:#000}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut);font-size:15px}
+#arm{position:absolute;left:8px;right:8px;bottom:10px;z-index:1;display:flex;align-items:stretch;gap:8px}
+#arm[hidden]{display:none}
+#shoot{flex:1;display:flex;align-items:center;gap:10px;background:#000d;border:3px solid var(--c);border-radius:999px;padding:6px 6px 6px 8px;min-height:68px;text-align:left;font-weight:700;font-size:15px;transition:transform .06s}
+#shoot:active{transform:scale(.97);background:#1a1f26ee}
+#shoot .bd{flex:none;background:var(--c);border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-size:15px;font-weight:800}
+#shoot .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+#shoot .lb small{display:block;font-size:12px;font-weight:600;color:#7ee2a8;margin-top:2px}
+#shoot .lb small.hint{color:var(--mut)}
+#shoot .lb{white-space:normal}
+#armL,#armN{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#shoot .lb small#armN{display:-webkit-box}
+#shoot .sh{flex:none;width:54px;height:54px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 3px #fff6 inset}
+#shoot .sh svg{width:28px;height:28px}
+#arm{flex-wrap:wrap}
+#shoot{flex:1 1 100%!important}
+#armNext,#armX,#armDet{flex:1 1 0!important;min-height:50px}
+#armDet{border-radius:999px;background:#000d;border:2px solid var(--A);font-size:16px;font-weight:700}
+#armDet[hidden]{display:none}
+#armNext{padding:0 16px;border-radius:999px;background:var(--c);border:2px solid #fff6;font-size:17px;font-weight:800}
+#armNext[hidden]{display:none}
+#subs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
+#subs:empty{display:none}
+#subs button{flex:1 1 40%;min-height:48px;border-radius:12px;background:#000d;border:2px solid #ffffff40;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;text-align:center}
+#subs button[aria-pressed=true]{background:var(--c);border-color:#fff}
+#subs button i{font-style:normal;background:#2ecc71;color:#06210f;border-radius:999px;padding:1px 8px;font-size:12px}
+
+#armX{flex:none;padding:0 14px;border-radius:999px;background:#000d;border:2px solid #ffffff40;font-size:18px;font-weight:700}
+#pk{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:3;background:var(--bg);border-top:3px solid var(--c);border-radius:16px 16px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 30px #000a}
+#pk[hidden]{display:none}
+#app.typing #top,#app.typing #pend{display:none}
+#app.typing{grid-template-rows:1fr!important;grid-template-columns:1fr!important}
+#app.focus #pad{display:none}
+#app.focus{grid-template-rows:auto 1fr;grid-template-columns:1fr}
+#app.typing #pk{height:100%;border-radius:0}
+#app.typing #pk .free{display:none}
+#pk .free.det{background:#0b0d10;border:2px solid var(--c);margin-top:0}
+#pk .free.det small{display:block;font-size:12px;color:#d8c8ff;font-weight:700}
+#pk .free.det[hidden]{display:none}
+@media (orientation:landscape){#pk{height:100%;border-radius:0;border-top:0;border-left:3px solid var(--c);left:auto;width:min(460px,100%)}}
+#pk .ph1{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+#pk h3{flex:1;margin:0;font-size:17px}
+#pk .free{margin:4px 12px 8px;min-height:50px;border-radius:12px;background:var(--c);font-weight:700;font-size:16px}
+#pkq{margin:0 12px 8px;width:auto}
+#pkl{flex:1;overflow:auto;padding:0 12px 12px;touch-action:pan-y}
+#pkl .gh{font-size:12px;color:var(--mut);margin:10px 2px 4px;font-weight:700}
+#pkl button{display:flex;width:100%;text-align:left;gap:10px;align-items:center;padding:10px;border-radius:10px;background:#ffffff0d;margin-bottom:6px;min-height:48px}
+#pkl .t{flex:1}
+#pkl .t small{display:block;color:var(--mut);font-size:12px;font-weight:400;margin-top:2px}
+#pkl .n{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:800;border-radius:999px;padding:4px 10px;background:#2ecc71;color:#06210f;white-space:nowrap}
+#pkl .n svg{width:16px;height:16px;flex:none}
+#pkl button.has{background:var(--c);color:#fff}
+#pkl button.has .t small{color:#ffffffd0}
+#pkl button.has .n{background:#fff;color:#111}
+#pkl button.has b.m{color:#fff;text-decoration:underline}
+#pkl b.m{color:#ffd76a}
+#pkl .gh.sub{font-size:15px;color:var(--ink);margin:14px 2px 6px;display:flex;align-items:center;gap:8px}
+#pkl .pick{font-size:13px;color:#9cc4ff;margin:0 2px 6px;font-weight:600}
+#pkl button.asb{background:#2f80ed26;border:2px solid var(--A);font-weight:700}
+#pkl button.asb.no{background:#ffffff0d;border-color:#ffffff33}
+#pkl button.asb.sel{background:var(--A);border-color:var(--A)}
+#pkl button.asb .t small{color:#ffffffcc}
+#pkl .gh.sub.done{background:var(--c);color:#fff;border-radius:12px;padding:10px 12px;margin:14px 0 6px}
+#pkl .gh.sub .n{margin-left:auto}
+#pkl .gh.sub.tap{cursor:pointer;background:#ffffff0d;border:2px solid #ffffff22;border-radius:12px;padding:10px 12px;margin:8px 0 6px;min-height:52px}
+#pkl .gh.sub.tap.done{background:var(--c);border-color:var(--c)}
+#pkl .chev{font-size:16px;margin-left:4px}
+#pkl .gh.sub.done .n{background:#fff;color:#111}
+#pkl .ab{font-size:11px;font-weight:700;background:var(--A);color:#fff;border-radius:999px;padding:2px 8px}
+#ask{position:absolute;inset:0;z-index:5;background:#000c;display:grid;place-items:center;padding:16px}
+#ask[hidden]{display:none}
+#ask .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid var(--A);border-radius:16px;padding:16px}
+#ask h3{margin:0 0 4px;font-size:18px}
+#ask p{margin:0 0 12px;color:var(--mut);font-size:14px}
+#ask .as{display:flex;width:100%;align-items:center;gap:10px;text-align:left;min-height:52px;padding:10px 12px;border-radius:12px;background:var(--A);font-weight:700;margin-bottom:8px}
+#ask .as span{flex:1}
+#ask .as small{display:block;font-weight:600;font-size:12px;color:#ffffffcc;margin-top:2px}
+#ask .as img{width:72px;height:54px;object-fit:cover;border-radius:8px;flex:none}
+#ask button.no{background:#2ecc71;color:#06210f}
+#ask .as i{font-style:normal;background:#fff;color:#111;border-radius:999px;padding:2px 9px;font-size:13px}
+#ask .no{width:100%;min-height:48px;border-radius:12px;background:#ffffff14;font-weight:700;margin-top:4px}
+#pkl .empty{padding:20px 0}
+#pend{position:absolute;left:8px;right:8px;top:8px;z-index:1;background:#1d2633ee;border:1px solid #3a4a60;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.35;color:var(--ink);text-align:left;width:auto}
+#pend[hidden]{display:none}
+#pend b{color:#ffc35c}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast{position:absolute;left:50%;top:38%;z-index:2;transform:translateX(-50%);background:#000c;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#pad{--s:min(76px,calc((100vw - 70px)/6));display:grid;grid-template-columns:repeat(6,var(--s));gap:10px;justify-content:center;padding:10px calc(10px + env(safe-area-inset-right)) max(16px,calc(10px + env(safe-area-inset-bottom))) calc(10px + env(safe-area-inset-left));background:#000a;z-index:2}
+.cat{position:relative;width:var(--s);height:var(--s);flex:none;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 4px #ffffff30,0 4px 14px #0008;transition:transform .08s}
+.cat:active{transform:scale(.9)}
+.cat.on{box-shadow:0 0 0 4px #fff,0 4px 14px #0008}
+.cat.lock{opacity:.35;filter:grayscale(.6)}
+.cat b{font-size:calc(var(--s)*.42);line-height:1;font-weight:800}
+.cat small{position:absolute;bottom:9px;font-size:10px;font-weight:600;opacity:.9}
+.cat i{position:absolute;top:-4px;right:-4px;font-style:normal;font-size:12px;font-weight:700;background:#fff;color:#000;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px}
+.cat i:empty{display:none}
+.cat[data-k=W]{order:1}.cat[data-k=T]{order:2}.cat[data-k=H]{order:3}.cat[data-k=L]{order:4}.cat[data-k=C]{order:5}.cat[data-k=A]{order:6}
+@media (orientation:landscape){#pad{--s:min(76px,calc((100vh - 110px)/3));grid-template-columns:repeat(2,var(--s));align-content:center}.cat[data-k=W]{order:1}.cat[data-k=A]{order:2}.cat[data-k=T]{order:3}.cat[data-k=C]{order:4}.cat[data-k=H]{order:5}.cat[data-k=L]{order:6}}
+#msg[hidden]{display:none}
+#msg .mode{display:flex;gap:6px;justify-content:center;margin:14px 0 10px;flex-wrap:wrap}
+#msg .mode button{height:44px;padding:0 14px;border-radius:999px;background:#ffffff14;color:var(--ink);font-weight:600;font-size:14px}
+#msg .mode button[aria-pressed=true]{background:var(--ink);color:#000}
+#msg p{margin:0;max-width:34em}
+@media (max-width:480px),(max-height:420px){.cat small{bottom:5px;font-size:9px}#pad{gap:8px}}
+</style>
+<div id="app">
+  <div id="top">
+    <input id="center" placeholder="Center #" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-label="Center number, 4 digits">
+    <span class="pill" id="net"><span class="dot"></span><span id="netTxt">Offline</span></span>
+    <button class="ib" id="galBtn" aria-label="Open gallery">Photos</button>
+    <button class="ib" id="setBtn" aria-label="Open settings">⚙</button><span id="ver"></span>
+  </div>
+  <div id="view">
+    <video id="vid" playsinline muted autoplay></video>
+    <div id="msg">Starting camera…</div>
+    <button id="pend" hidden></button>
+    <div id="arm" hidden>
+      <div id="subs"></div>
+      <button id="shoot"><span class="bd" id="armK"></span><span class="lb"><span id="armL"></span><small id="armN"></small></span><span class="sh" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></span></button>
+      <button id="armNext" hidden>Next ›</button><button id="armDet" hidden>📝 Details</button><button id="armX" aria-label="Done with this item">✓ Done</button>
+    </div>
+    <div id="pk" hidden role="dialog" aria-label="Pick what to photograph">
+      <div class="ph1"><h3 id="pkT"></h3><button class="ib" id="pkX" aria-label="Close list">✕</button></div>
+      <button class="free" id="pkFree">Just take photos</button>
+      <button class="free det" id="pkDet" hidden></button>
+      <input class="f" id="pkq" placeholder="Search the list" autocomplete="off" aria-label="Search the list">
+      <div id="pkl"></div>
+    </div>
+    <div id="ask" hidden role="dialog" aria-label="Also save to Assets"><div class="box"><div style="display:flex;align-items:center;gap:8px"><h3 id="askT" style="flex:1">Already photographed</h3><button class="ib" id="askX" aria-label="Cancel">✕</button></div><p id="askItem"></p><div id="askList"></div><button class="no" id="askNo">No — Licensing only</button></div></div>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </div>
+  <div id="pad"></div>
+</div>
+<input type="file" id="pick" accept="image/*" capture="environment" hidden>
+<input type="file" id="pickMany" accept="image/*" multiple hidden>
+
+<style>
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column}
+.sheet.open{display:flex}
+.sh{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.sh h2{flex:1;margin:0;font-size:18px}
+.sb{flex:1;overflow:auto;padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{height:40px;padding:0 14px;border-radius:999px;background:#ffffff12;font-size:14px;font-weight:600}
+.tab[aria-pressed=true]{background:var(--ink);color:#000}
+#scope[hidden],#tabs[hidden]{display:none}
+#gBack[hidden]{display:none}
+#gBack{font-size:16px;padding:0 14px}
+#scope .tab{height:44px;font-size:15px}
+#scope .tab[aria-pressed=true]{background:#2ecc71;color:#06210f}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.ph{position:relative;border-radius:10px;overflow:hidden;background:#1a1e23;aspect-ratio:4/3}
+.ph .op{position:absolute;inset:0;width:100%;height:100%;padding:0}
+.ph .x{position:absolute;right:4px;top:30px;width:40px;height:40px;border-radius:50%;background:#000b;font-size:18px;display:grid;place-items:center}
+.ph .nf{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--mut);padding:8px;text-align:center}
+.ph .cf{position:absolute;inset:0;background:#000d;display:grid;place-content:center;gap:8px;padding:8px;text-align:center;font-weight:600}
+.ph .cf div{display:flex;gap:8px;justify-content:center}
+.gfoot{margin-top:16px;display:flex;justify-content:center}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .mn{position:absolute;left:40px;top:4px;min-width:34px;height:30px;padding:0 8px;border-radius:999px;background:#000b;font-size:15px;font-weight:800;color:#ffd76a}
+.ph .mn.on{background:#ffd76a;color:#1a1400}
+.ph .cnt{position:absolute;right:6px;bottom:38px;background:#fff;color:#111;border-radius:999px;min-width:28px;height:28px;display:grid;place-items:center;font-weight:800;font-size:14px;pointer-events:none;box-shadow:0 0 0 3px #0008}
+.ph.grp.stack{box-shadow:5px -5px 0 -1px #39404a,10px -10px 0 -2px #262b32;margin:10px 10px 0 0;overflow:visible}
+.ph.grp .op,.ph.grp img{border-radius:10px}
+.gbar{grid-column:1/-1;display:flex;gap:12px;align-items:center;margin-bottom:4px}
+.gbar small{color:var(--mut)}
+.ph .tg{pointer-events:none;position:absolute;left:6px;top:6px;background:var(--c);border-radius:6px;padding:1px 7px;font-weight:800;font-size:13px}
+.ph .st{position:absolute;right:6px;top:6px;pointer-events:none;font-size:11px;background:#000b;border-radius:6px;padding:2px 6px}
+.ph .cap{pointer-events:none;position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:11px;background:linear-gradient(#0000,#000c)}
+.empty{color:var(--mut);padding:30px 0;text-align:center}
+#delAsk{position:fixed;inset:0;z-index:31;background:#000c;display:grid;place-items:center;padding:16px}
+#delAsk[hidden]{display:none}
+#delAsk .box{width:min(400px,100%);background:var(--bg);border:2px solid #7a1f1f;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#delAsk h3{margin:0;font-size:18px}#delAsk p{margin:0;color:var(--mut);font-size:14px}
+#delAsk .btn{width:100%;min-height:50px}
+#delAsk .btn[hidden],#daYesBox[hidden]{display:none}
+#delAsk #daBoth:disabled{opacity:.35}
+#zoom{position:fixed;inset:0;z-index:30;background:#000;overflow:hidden;touch-action:none}
+#zoom[hidden]{display:none}
+#zImg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform;user-select:none;-webkit-user-drag:none}
+#zoom .zbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:linear-gradient(#000c,#0000)}
+#zoom .zbar span{flex:1;text-align:center;color:var(--mut);font-size:13px}
+.det img{cursor:zoom-in}
+.det #detNav{justify-content:center;align-items:center;gap:16px;margin:-4px 0 8px}
+.det #detNav .btn{min-width:64px;font-size:22px}
+.det #detNav .btn:disabled{opacity:.3}
+.det #detPos{font-weight:700;color:var(--mut);min-width:60px;text-align:center}
+.det img{touch-action:pan-y;max-width:100%;max-height:55vh;display:block;margin:0 auto 12px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn{height:44px;padding:0 16px;border-radius:10px;background:#ffffff14;font-weight:600;font-size:15px}
+.btn.pri{background:var(--A)}
+.btn.bad{background:#7a1f1f}
+label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
+.f{width:100%;background:#ffffff10;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+label.sw{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin:12px 0 0}
+label.sw input{-webkit-appearance:none;appearance:none;width:50px;height:30px;flex:none;margin:0;border-radius:999px;background:#3a3f47;position:relative;transition:background .15s}
+label.sw input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+label.sw input:checked{background:#2ecc71}
+label.sw input:checked::after{left:23px}
+label.sw{align-items:center}
+#aiBox[hidden]{display:none}
+#adet{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;flex-direction:column}
+#adet[hidden]{display:none}
+textarea.f{resize:vertical;font:inherit}
+#adF .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){#adF .two{grid-template-columns:1fr;gap:0}}
+#adF .req{color:#ff8a8a}
+#adF .f.aichg{background:#fff6c2;color:#1a1400;border-color:#e6c84a}
+#adF .row.aichg{background:#fff6c2;border-radius:12px;padding:6px}
+#adF .row.aichg .tab:not([aria-pressed=true]){color:#1a1400;background:#00000014}
+#adF .row.aichg .tab[aria-pressed=true]{background:#1a1400;color:#fff6c2}
+#adF .f.bad{border-color:#e04b4b;background:#e04b4b22}
+#adF .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#adF .chip.on{background:var(--A);border-color:var(--A)}
+#adF .chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff0d;font-size:14px;font-weight:600}
+#adF .vq{margin-top:16px;border:2px solid #d9534f;border-radius:14px;padding:12px}
+#adF .vqh{font-weight:800}#adF .vqh b{background:#1d2633;border-radius:999px;padding:1px 8px;margin:0 4px}#adF .vqh span{color:var(--mut);font-weight:600}
+#adF .vqq{color:#ff8a8a;font-weight:700;margin:6px 0}#adF .vqr{border:1px solid #ffffff33;border-radius:10px;padding:10px;text-align:center;margin-bottom:8px}
+#adF .clr{float:right;color:#ff8a8a;font-weight:700;font-size:13px}
+#adF label{display:block}
+#pkl .aisug{font-size:13px;font-weight:700;color:#d8c8ff;margin:2px 2px 6px}
+#pkl button.sugb{background:#6d4ad8;border:2px solid #b9a5ff;font-weight:700}
+</style>
+<div class="sheet" id="gal" role="dialog" aria-label="Photos">
+  <div class="sh"><button class="ib" id="gBack" hidden aria-label="Back to photo groups">‹ Back</button><h2 id="galT">Photos</h2><button class="ib" data-close aria-label="Close">✕</button></div>
+  <div class="sb"><div class="tabs" id="scope"></div><div class="tabs" id="tabs"></div><div class="grid" id="grid"></div><div class="gfoot"><button class="btn bad" id="delShown">Delete all shown</button></div></div>
+</div>
+<div class="sheet" id="det" role="dialog" aria-label="Photo">
+  <div class="sh"><h2 id="detT">Photo</h2><button class="ib" data-close aria-label="Close">✕</button></div>
+  <div class="sb det"><img id="detImg" alt=""><div class="row" id="detNav" hidden><button class="btn" id="detPrev" aria-label="Previous photo">‹</button><span id="detPos"></span><button class="btn" id="detNext" aria-label="Next photo">›</button></div><div class="row" style="justify-content:center;margin:-2px 0 8px"><button class="btn" id="detZoom">🔍 Zoom</button></div><div id="detInfo" class="note"></div>
+    <div class="row"><button class="btn pri" id="detEdit" hidden>📝 Edit asset details</button></div>
+    <div class="row"><button class="btn" id="shareOne">Save / share</button><button class="btn bad" id="delOne">Delete</button></div></div>
+</div>
+<div id="adet" hidden role="dialog" aria-label="Asset details">
+  <div class="sh"><h2 id="adT" style="font-size:17px">Asset</h2><button class="ib" id="adX" aria-label="Close">✕</button></div>
+  <div class="sb"><div class="note" id="adSub" style="margin:0 0 6px"></div>
+    <button class="btn" id="adAi" style="width:100%;background:#6d4ad8">✨ Fill in with AI from the photos</button><div class="note" id="adSt"></div>
+    <div id="adF"></div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="adPhotos" style="flex:1">📷 Take photos first</button><button class="btn pri" id="adSave" style="flex:1">Save details</button></div>
+  </div>
+</div>
+<div id="delAsk" hidden role="dialog" aria-label="Delete photos"><div class="box"><h3 id="daT">Delete this photo?</h3><p id="daP"></p><button class="btn" id="daLocal">Delete from phone only</button><div id="daYesBox" hidden><label for="daYes" style="margin:4px 0">Type <b>YES</b> to confirm</label><input class="f" id="daYes" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="YES"></div><button class="btn bad" id="daBoth">Delete here and in OneDrive</button><button class="btn" id="daNo">Keep</button></div></div>
+<div id="zoom" hidden role="dialog" aria-label="Zoomed photo"><img id="zImg" alt=""><div class="zbar"><button class="ib" id="zRot" aria-label="Rotate">⟳</button><span id="zHint">Pinch or double-tap to zoom</span><button class="ib" id="zX" aria-label="Close">✕</button></div></div>
+<div class="sheet" id="set" role="dialog" aria-label="Settings">
+  <div class="sh"><h2>Settings</h2><button class="ib" data-close aria-label="Close">✕</button></div>
+  <div class="sb">
+    <h3 style="margin:4px 0 0;font-size:16px">OneDrive</h3>
+    <label for="odfolder">OneDrive folder</label>
+    <input class="f" id="odfolder" placeholder="AIT Photos" autocomplete="off">
+    <div class="note">Photos go to <b id="odEx">AIT Photos/1794/Assets/</b>, one folder per center number and category. Use / for a folder inside a folder, e.g. Work/Centers/Photos.</div>
+    <label for="odcid">Microsoft app ID</label>
+    <input class="f" id="odcid" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
+    <div class="row"><button class="btn pri" id="odBtn">Sign in to OneDrive</button></div>
+    <div class="note" id="odSt"></div>
+    <h3 style="margin:22px 0 0;font-size:16px">Asset details &amp; AI</h3>
+    <label class="sw"><input type="checkbox" id="aiDet"> Ask for asset details (year, make, model, serial, condition) when photographing an asset</label>
+    <label class="sw"><input type="checkbox" id="aiOn"> Use AI</label>
+    <div id="aiBox">
+      <label for="aiKey">Anthropic API key</label>
+      <input class="f" id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-...">
+      <div class="note">Get a key at console.anthropic.com. It stays on this phone, and each AI check is billed to that account.</div>
+      <label>AI model</label><div class="row" id="aiModel"></div>
+      <label class="sw"><input type="checkbox" id="aiFill"> Fill in asset details from the photos</label>
+      <label class="sw"><input type="checkbox" id="aiPick"> Pick the photo type automatically (Licensing, Center, Hero)</label>
+      <label class="sw"><input type="checkbox" id="aiSug"> Highlight what the camera sees when a list opens</label>
+      <div class="row"><button class="btn" id="aiTest">Test AI</button></div><div class="note" id="aiSt"></div>
+    </div>
+    <h3 style="margin:22px 0 0;font-size:16px">AIT app</h3>
+    <label for="url">AIT upload address</label>
+    <input class="f" id="url" placeholder="https://your-ait-server/api/photos" autocomplete="off" inputmode="url">
+    <div class="note">Each photo is sent as a form upload with the fields photo, category, center, takenAt, item and id. Optional. Leave blank if you only sync to OneDrive.</div>
+    <label>Quality</label>
+    <div class="row" id="qual"></div>
+    <div class="row"><button class="btn pri" id="shareAll">Save / share all unsynced</button></div>
+    <div class="row"><button class="btn" id="odDup">Remove OneDrive duplicates</button></div>
+    <div class="row"><button class="btn" id="reMeta">Update metadata on synced photos</button></div>
+    <div class="row"><button class="btn bad" id="clearSynced">Remove synced photos from phone</button></div>
+    <div class="note" id="stats"></div>
+  </div>
+</div>
+
+<script>
+{
+const VER='camera v69';
+document.getElementById('ver').textContent=VER.replace('camera ','');
+const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
+const catN=k=>CATS.find(c=>c.k===k).n;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pref={get(k,d){try{return localStorage.getItem('aitcam.'+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem('aitcam.'+k,v)}catch(e){}}};
+
+/* ---------- storage: IndexedDB, with in-memory fallback ----------
+   Full photos stay in the database. The app keeps only a small index (category, center, item, sync state, thumbnail)
+   in memory, so taking a photo never reloads every saved photo. Reloading them all on each shot is what crashed the page. */
+const mem=new Map();let dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise(res=>{try{const r=indexedDB.open('aitcam',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return dbp}
+async function tx(mode,fn){const d=await db();if(!d)return fn(null);return new Promise((res,rej)=>{const t=d.transaction('photos',mode),s=t.objectStore('photos');let out;Promise.resolve(fn(s)).then(v=>out=v);t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const idx=new Map();
+const meta=p=>({id:p.id,cat:p.cat,ts:p.ts,center:p.center,label:p.label||'',seq:p.seq||0,sk:p.sk??oldSk(p),ser:p.ser||1,gts:p.gts||p.ts,synced:!!p.synced,thumb:p.thumb||''});
+const put=p=>{idx.set(p.id,meta(p));return tx('readwrite',s=>{if(!s){mem.set(p.id,p);return}s.put(p)})};
+const del=id=>{idx.delete(id);return tx('readwrite',s=>{if(!s){mem.delete(id);return}s.delete(id)})};
+const get=id=>tx('readonly',s=>s?new Promise(r=>{const q=s.get(id);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):mem.get(id));
+const metas=()=>[...idx.values()].sort((x,y)=>y.ts-x.ts);
+let legacy=[];
+function oldSk(p){if(!p.label)return '';{const it=(LISTS[p.cat]||[]).find(x=>x.n===p.label);if(it&&it.g&&it.s)return p.cat+':'+it.g}return (p.cat==='A'?'A':p.cat)+':'+p.label}
+function loadIdx(){return tx('readonly',s=>{if(!s){mem.forEach(p=>idx.set(p.id,meta(p)));return}
+  return new Promise(r=>{const q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return r();const p=c.value;if(!p.data&&p.blob)legacy.push(p.id);idx.set(p.id,meta(p));c.continue()};q.onerror=()=>r()})}).catch(()=>{})}
+
+/* ---------- UI: category buttons ---------- */
+$('pad').innerHTML=CATS.map(c=>`<button class="cat" style="--c:var(--${c.k})" data-k="${c.k}" aria-label="${c.n} photos"><b>${c.k}</b><small>${c.n}</small><i id="n${c.k}"></i></button>`).join('');
+const ctrOk=v=>/^\d{4}$/.test(v);
+$('center').value=(pref.get('center','').match(/^\d{4}$/)||[''])[0];
+$('center').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'').slice(0,4);e.target.value=v;pref.set('center',v);e.target.classList.remove('bad');drawCounts();drawArm();if(!$('pk').hidden&&v.length===4)openPk($('pk').dataset.k)});
+$('url').value=pref.get('url','');
+$('url').addEventListener('change',e=>{pref.set('url',e.target.value.trim());sync()});
+const QUAL=[['Standard',1600,.8],['High',2560,.85],['Full',9999,.92]];
+let qi=+pref.get('q',1);
+function drawQual(){$('qual').innerHTML=QUAL.map((q,i)=>`<button class="tab" data-q="${i}" aria-pressed="${i===qi}">${q[0]}</button>`).join('')}
+drawQual();
+$('qual').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;qi=+b.dataset.q;pref.set('q',qi);drawQual()});
+
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,1400)}
+function flash(){const f=$('flash');f.style.transition='none';f.style.opacity=.6;requestAnimationFrame(()=>{f.style.transition='';f.style.opacity=0})}
+function buzz(){try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
+
+/* ---------- camera ---------- */
+let live=false;
+async function startCam(){
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw 0;
+    const old=$('vid').srcObject;if(old)old.getTracks().forEach(t=>t.stop());
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+    $('vid').srcObject=s;await $('vid').play().catch(()=>{});live=true;$('msg').hidden=true;
+  }catch(e){
+    live=false;$('msg').hidden=false;
+    drawMode();
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live&&!$('vid').srcObject?.active)startCam()});
+
+/* Photos are stored as data: text, which every phone's storage keeps reliably (iPhone can lose stored Blobs). */
+function draw(src,w,h,max,q){const r=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));c.getContext('2d').drawImage(src,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',q);c.width=c.height=0;return d}
+function scaleImg(src,w,h){return{data:draw(src,w,h,QUAL[qi][1],QUAL[qi][2]),thumb:draw(src,w,h,400,.7)}}
+const toData=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(b)});
+function toBlob(d){const [m,b]=d.split(','),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:(m.match(/:(.*?);/)||[,'image/jpeg'])[1]})}
+const getBlob=p=>p.data?toBlob(p.data):p.blob;
+async function migrate(){const ids=legacy;legacy=[];for(const id of ids){try{const p=await get(id);if(!p||p.data||!p.blob)continue;p.data=await toData(p.blob);p.thumb=p.thumb||p.data;delete p.blob;await put(p)}catch(e){}}}
+let mode=pref.get('mode','cam');
+function drawMode(){
+  $('msg').innerHTML=`<div><p><b style="color:var(--ink)">Live camera isn\u2019t available in this page.</b></p>
+  <div class="mode"><button data-m="cam" aria-pressed="${mode==='cam'}">One at a time</button><button data-m="lib" aria-pressed="${mode==='lib'}">Many at once</button></div>
+  <p>${mode==='cam'?'Tap a letter to open the camera. Each photo is filed under that letter.':'Take your photos in the iPhone Camera app first. Then tap a letter, choose Photo Library, select as many as you want, and they\u2019re all filed under that letter.'}</p></div>`}
+$('msg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;pref.set('mode',mode);drawMode()});
+async function toImg(f){try{const bmp=await createImageBitmap(f);const i=scaleImg(bmp,bmp.width,bmp.height);bmp.close?.();return i}catch(err){const d=await toData(f);return{data:d,thumb:d}}}
+
+/* ---------- photo lists (from the user's spreadsheets) ---------- */
+const LISTS={"C":[{"n": "Customer Front Desk Area", "g": "Customer Front Desk Area", "s": "", "d": "Make Sure CSR or OA is not sitting at the desk."}, {"n": "Customer Restrooms - Inside", "g": "Customer Restrooms", "s": "Inside", "d": "If you can get a photo of both doors in one shot – outside showing the signs and one inside view from the doorway."}, {"n": "Customer Restrooms - Outside", "g": "Customer Restrooms", "s": "Outside", "d": "If you can get a photo of both doors in one shot – outside showing the signs and one inside view from the doorway."}, {"n": "Customer Waiting", "g": "Customer Waiting", "s": "", "d": "The area your customers can sit to gather refreshments and wait for their vehicle. Take a wide as photo as possible or multiple if needed."}, {"n": "Customer Write Up", "g": "Customer Write Up", "s": "", "d": "Area for Customers and Service Advisors to discuss repair."}, {"n": "Detail Interior", "g": "Detail Interior", "s": "", "d": "Wide angle photo of shops detail bay or area."}, {"n": "Exterior Customer", "g": "Exterior Customer", "s": "", "d": "Parking area designated for customers – wide a shot as possible."}, {"n": "Exterior Secured Vehicle Storage", "g": "Exterior Secured Vehicle Storage", "s": "", "d": "overhead door and lock. Please take 2-3 Photos from different angles."}, {"n": "Exterior Street Signage - Monument Sign", "g": "Exterior Street Signage", "s": "Monument Sign", "d": "The Actual Sign for your location on the roadway."}, {"n": "Exterior Street Signage - Pole Sign", "g": "Exterior Street Signage", "s": "Pole Sign", "d": "The Actual Sign for your location on the roadway."}, {"n": "Exterior Up-Close photo of Locking Mechanism on secured storage", "g": "Exterior Up-Close photo of Locking Mechanism on secured storage", "s": "", "d": "Gate, Fence, Overhead Door – whichever your facility has."}, {"n": "Facility Right Side Exterior", "g": "Facility Right Side Exterior", "s": "", "d": "Photo down the right outside of facility."}, {"n": "Facility Back Side Exterior", "g": "Facility Back Side Exterior", "s": "", "d": "Photo of back of repair facility."}, {"n": "Facility Front Side with Caliber Signage", "g": "Facility Front Side with Caliber Signage", "s": "", "d": "No customers or Service Advisors are visible in photo; Caliber Signage is Visible; Entrance to Facility is visible."}, {"n": "Facility Left Side Exterior", "g": "Facility Left Side Exterior", "s": "", "d": "Photo down the left outside of facility."}, {"n": "Frame 3D Measuring System", "g": "Frame 3D Measuring System", "s": "", "d": "Attachments, Computer Uncovered, Frame Rack all in one Photo if possible – if not please take multiple photos to encompass all equipment."}, {"n": "Frame Rack", "g": "Frame Rack", "s": "", "d": "2-3 Photos from different angles"}, {"n": "Parts Room", "g": "Parts Room", "s": "", "d": "Wide angle photo of shops parts room, if no room the area where they will receive parts."}, {"n": "Refinish Interior Area", "g": "Refinish Interior Area", "s": "", "d": "As wide a shot of as much of shop as possible; take 2-3 photos from different angles."}, {"n": "Refinish Paint Booth - Inside", "g": "Refinish Paint Booth", "s": "Inside", "d": "Take 2 photos, one on the exterior with the doors closed; and one from doorway looking in."}, {"n": "Refinish Paint Booth - Outside", "g": "Refinish Paint Booth", "s": "Outside", "d": "Take 2 photos, one on the exterior with the doors closed; and one from doorway looking in."}, {"n": "Refinish Prep Area - Inside", "g": "Refinish Prep Area", "s": "Inside", "d": "Take 2 photos, one on the exterior with the doors closed; and one from doorway looking in."}, {"n": "Refinish Prep Area - Outside", "g": "Refinish Prep Area", "s": "Outside", "d": "Take 2 photos, one on the exterior with the doors closed; and one from doorway looking in."}, {"n": "Repair Alignment Equipment", "g": "Repair Alignment Equipment", "s": "", "d": "If Available; 2-3 photos from different angles. N/A If your shop does not have."}, {"n": "Repair Aluminum Clean Room", "g": "Repair Aluminum Clean Room", "s": "", "d": "If Applicable"}, {"n": "Repair Interior Area", "g": "Repair Interior Area", "s": "", "d": "As wide a shot of as much of shop as possible; take 2-3 photos from different angles."}, {"n": "Repair Lifts", "g": "Repair Lifts", "s": "", "d": "Take Photos of the lifts in your shop for vehicle inspection (May not look similar)."}, {"n": "Repair Welding Equipment", "g": "Repair Welding Equipment", "s": "", "d": "Please try to get all welding equipment in one photo."}],"H":[{"n": "Channel Letters", "g": "Channel Letters", "s": "", "d": "Photo of All Channel Letter and Location"}, {"n": "Monument Sign", "g": "Monument Sign", "s": "", "d": "Photo Monument Sign if Present"}, {"n": "Pole Sign", "g": "Pole Sign", "s": "", "d": "Photo Pole Sign if Present"}, {"n": "Office Sign", "g": "Office Sign", "s": "", "d": "Door Sign or Windows"}, {"n": "Building Branding Rear", "g": "Building Branding Rear", "s": "", "d": "Signage"}, {"n": "Building Branding Left", "g": "Building Branding Left", "s": "", "d": "Signage"}, {"n": "Building Branding Right", "g": "Building Branding Right", "s": "", "d": "Signage"}, {"n": "Building Branding Front", "g": "Building Branding Front", "s": "", "d": "Signage"}, {"n": "Parts Sign", "g": "Parts Sign", "s": "", "d": "Signage"}, {"n": "Debriding", "g": "Debriding", "s": "", "d": "Other Signage to be Removal"}],"L":[{"n": "AC Refrigerant Recycling Unit - Full View", "g": "AC Refrigerant Recycling Unit", "s": "Full View", "d": "Full View of photo of A/C unit", "a": ["A/C - Single 1234-YF Refrigerant Recycling Unit", "A/C - Single R-12 Refrigerant Recycling Unit", "A/C - Single R-134a Refrigerant Recycling Unit"]}, {"n": "AC Refrigerant Recycling Unit - Information Tag", "g": "AC Refrigerant Recycling Unit", "s": "Information Tag", "d": "Close up photo of A/C information tag that shows model/serial number", "a": ["A/C - Single 1234-YF Refrigerant Recycling Unit", "A/C - Single R-12 Refrigerant Recycling Unit", "A/C - Single R-134a Refrigerant Recycling Unit"]}, {"n": "Pressure Vessel - Full View", "g": "Pressure Vessel", "s": "Full View", "d": "Full view image of the pressure vessel unit", "a": ["Air Compressor - Piston", "Air Compressor - Portable", "Air Compressor - Screw", "Compressed Air - Tank"]}, {"n": "Pressure Vessel - Information Tag", "g": "Pressure Vessel", "s": "Information Tag", "d": "Close up of metal plate that shows model/serial number information", "a": ["Air Compressor - Piston", "Air Compressor - Portable", "Air Compressor - Screw", "Compressed Air - Tank"]}, {"n": "Backflow - Information Tag", "g": "Backflow", "s": "Information Tag", "d": "Information tag that shows model/serial number"}, {"n": "Backflow - Full View", "g": "Backflow", "s": "Full View", "d": "Full view of manifold."}, {"n": "Riser for Building Sprinkler System - Full View", "g": "Riser for Building Sprinkler System", "s": "Full View", "d": "Full view of building sprinkler riser"}, {"n": "Riser for Building Sprinkler System - Information Tag", "g": "Riser for Building Sprinkler System", "s": "Information Tag", "d": "Close up image of the information tag that shows model/serial number for the building sprinkler system"}, {"n": "Building sprinkler system in shop", "g": "Building sprinkler system in shop", "s": "", "d": "Image of building sprinklers in shop area"}, {"n": "Building sprinkler system in office", "g": "Building sprinkler system in office", "s": "", "d": "Image of building sprinklers in office area"}, {"n": "Suppression System for Booth - Full View", "g": "Suppression System for Booth", "s": "Full View", "d": "Full view of suppression system"}, {"n": "Suppression System for Booth - Information Tag", "g": "Suppression System for Booth", "s": "Information Tag", "d": "Close up image of the information plate that shows model/serial number"}, {"n": "Paint Booth - Information Tag", "g": "Paint Booth", "s": "Information Tag", "d": "Close up image of the information plate that shows model/serial number", "a": ["Paint - Booth", "Paint - Prep Booth", "Paint - Prep Deck"]}, {"n": "Paint Booth - Full View", "g": "Paint Booth", "s": "Full View", "d": "Full view of the paint booth", "a": ["Paint - Booth", "Paint - Prep Booth", "Paint - Prep Deck"]}, {"n": "Tire Disposal & Recycling Area", "g": "Tire Disposal & Recycling Area", "s": "", "d": "Picture of how tires are stored on site"}, {"n": "Clarifier or Grit pit - location view", "g": "Clarifier or Grit pit - location view", "s": "", "d": "Picture of the location of the clarifier"}, {"n": "Clarifier type - wash bay silt trap", "g": "Clarifier type - wash bay silt trap", "s": "", "d": "Up close image of the silt trap with trap door open if possible"}, {"n": "Clarifier type - above ground", "g": "Clarifier type - above ground", "s": "", "d": "Picture of the clarifier upclose and if possible with trap open"}, {"n": "License posted on wall", "g": "License posted on wall", "s": "", "d": "Pictures of license that are posted on the wall"}, {"n": "Building site map for evacuation (Environmental)", "g": "Building site map for evacuation (Environmental)", "s": "", "d": "Take a picture of the building site/floor plan for OSHA compliance that is usually posted on the wall or door"}, {"n": "Fire Extinguisher - Inspection Tag - Current", "g": "Fire Extinguisher", "s": "Inspection Tag - Current", "d": "Image of fire extinguisher with current inspection tag visible with the most recent inspections"}, {"n": "Fire Extinguisher - Inspection Tag - Expired", "g": "Fire Extinguisher", "s": "Inspection Tag - Expired", "d": "Image of fire extinguisher with current inspection tag visible with the most recent inspections"}],"A":[["A/C - Dual - 1234-YF & R134a Refrigerant Recycling Unit","Mechanical"],["A/C - Dye Kit","Mechanical"],["A/C - Oil Injectors","Mechanical"],["A/C - Refrigerant Evacuation Pump","Mechanical"],["A/C - Single 1234-YF Refrigerant Recycling Unit","Mechanical"],["A/C - Single R-12 Refrigerant Recycling Unit","Mechanical"],["A/C - Single R-134a Refrigerant Recycling Unit","Mechanical"],["A/C Leak Detector","Mechanical"],["ADAS - ADAS Recalibration System with Targets","Mechanical"],["Air Compressor - Piston","Facility"],["Air Compressor - Portable","Facility"],["Air Compressor - Screw","Facility"],["Air Conditioner - Portable Unit","Mechanical"],["Air Conditioner - Window Unit","Mechanical"],["Air Purifier / Ozone","Detail"],["Alignment - Computerized Machine","Mechanical"],["Alignment - Rack","Mechanical"],["Aluminum - Clean Room","Aluminum"],["Aluminum - Dedicated Tool","Aluminum"],["Aluminum - Dent Puller","Aluminum"],["Aluminum - Dent Pulling System w/Tools","Aluminum"],["Aluminum - Dust Vacuum","Aluminum"],["Aluminum - Hand Tools","Aluminum"],["Aluminum - Wet Mix Vacuum System","Aluminum"],["Anvil w/Stand","Body"],["Applaction Guns - Cavity Wax Gun w/Assy","Body"],["Applaction Guns - Glues","Body"],["Applaction Guns - Undercoating","Body"],["Appliance - Large","Office"],["Appliance - Small","Office"],["Battery - Charger","Mechanical"],["Battery - Jump Box","Mechanical"],["Battery - Load Tester","Mechanical"],["BBQ Grill","Facility"],["Bed Lift - Adjustable Truck Box Bed Lift Mount Fixture","Body"],["Bed Lift - Truck Box Bed Lift Jack","Body"],["Belt Gauge","Mechanical"],["Bench - Grinder","Body"],["Bench - Vise","Mechanical"],["Bench - Vise - w/Stand",""],["Bench - Work Bench Large","Body"],["Bench - Work Bench Small","Body"],["Beverage Cooler - Glass Front Refrigerator","Office"],["Beverage Cooler - Water","Office"],["Body Filler Press","Body"],["Book Shelf - Large","Office"],["Book Shelf - Small","Office"],["Brake Bleeder","Mechanical"],["Brake Lathe","Mechanical"],["Buffer - Battery","Detail"],["Buffer - Power","Detail"],["Cabinet - 1 Door Wall Mount","Body"],["Cabinet - 2 Door Large Free Standing","Body"],["Cabinet - 2 Door Mobile w/Wheels","Body"],["Cabinet - 2 Door Small Free Standing","Body"],["Cabinet - 2 Door Wall Mount","Body"],["Cabinet - 2 Drawer - Lateral File Cabinet","Office"],["Cabinet - 2 Drawer File Cabinet","Office"],["Cabinet - 3 Drawer - Lateral File Cabinet","Office"],["Cabinet - 4 Drawer - Lateral File Cabinet","Office"],["Cabinet - 4 Drawer File Cabinet","Office"],["Cabinet - 5 Drawer - Lateral File Cabinet","Office"],["Cabinet - Clip Storage","Body"],["Cabinet - Fireproof","Paint"],["Cabinet - First Aid","Facility"],["Chair - Bar Stool","Office"],["Chair - Cloth","Office"],["Chair - Desk Chair w/Arms","Office"],["Chair - Desk Chair wo/Arms","Office"],["Chair - Executive Desk","Office"],["Chair - Folding","Office"],["Chair - Plastic","Office"],["Chair - Stackable","Office"],["Chair - Upholstered Lounge Large","Office"],["Chair - Upholstered Lounge Small","Office"],["Chair - Wood Table Chair","Office"],["Clothes - Dryer","Facility"],["Clothes - Washer","Facility"],["Coffee Maker","Office"],["Color Matching Light","Paint"],["Compressed Air - Desiccant Beads","Paint"],["Compressed Air - Dryer","Facility"],["Compressed Air - Freash Air System","Paint"],["Compressed Air - Nitrogen System","Facility"],["Compressed Air - Oil Water Separator Tank","Facility"],["Compressed Air - Portable Tank","Mechanical"],["Compressed Air - Refrigerator Dryer","Facility"],["Compressed Air - Tank","Facility"],["Computer - Monitor","Office"],["Computer - Printer","Office"],["Computer - System","Office"],["Computer - System / All in One","Office"],["Coolant Service Flush","Mechanical"],["Copier","Office"],["Couch - Large","Office"],["Couch - Small","Office"],["Decorations -Plants, Pictures, etc","Office"],["Dent - Stud gun","Body"],["Dent Puller - Glue","Body"],["Dent Puller - Steel","Body"],["Desk - Credenza Large","Office"],["Desk - Credenza Small","Office"],["Desk - Office Large","Office"],["Desk - Office Small","Office"],["Desk - Office Workstation","Office"],["Desk - Shop Desk Mobile","Body"],["Desk - Shop Desk Standing","Parts"],["Detail - Chemicals Metering System Head Unit","Detail"],["Diagnostic Scanner","Mechanical"],["Dolly - 2 Wheels Hand Truck","Parts"],["Dolly - 4 Wheels Furniture","Parts"],["Dolly - Floor Dolly 2-set","Body"],["Dolly - Floor Dolly 4-set","Body"],["Dolly - Pallet","Facility"],["Dolly - Truck Bed","Body"],["Drill - Drill Press","Facility"],["Drill - Spot Weld Drill","Body"],["Electric Extension Cord","Body"],["EV Battery Lift","Body"],["EV Charger","Facility"],["EV Powertrain Lift","Mechanical"],["Evaporative Cooler - Portable","Facility"],["Evaporative Cooler - Stationery","Facility"],["Eye Wash - Free Standing","Facility"],["Eye Wash - Wall Mount","Facility"],["Fan - Pedestal Floor","Facility"],["Fan - Portable","Facility"],["Fan - Wall Mount","Facility"],["Fire Extinguishers","Facility"],["Fire Suppression System","Facility"],["Fireproof Canister","Paint"],["Floor - Battery Powered Floor Cleaner","Facility"],["Fluid Evacuator/Dispenser - Automatic","Mechanical"],["Fluid Evacuator/Dispenser - Manual","Mechanical"],["Fork Lift - Battery","Facility"],["Fork Lift - Gas","Facility"],["Fork Lift - Manual","Facility"],["Fork Lift - Propane","Facility"],["Frame - 3-D Measuring System","Body"],["Frame - Body Rotisserie","Body"],["Frame - Buster","Body"],["Frame - Full Frame Anchoring System","Body"],["Frame - In-Floor Pulling Accessories","Body"],["Frame - Jig System Universal","Body"],["Frame - Measuring System - Accessory","Body"],["Frame - Mobile Bench","Body"],["Frame - Mobile Floor Pulling Post","Body"],["Frame - OE Specific Anchors","Body"],["Frame - Pulling Accessories","Body"],["Frame - Pulling Post","Body"],["Frame - Upper Body Measuring","Body"],["Frame Rack - Bench","Body"],["Frame Rack - Speed Rack","Body"],["Frame- Jig System OE Specific","Body"],["Fuel Transfer Tank","Mechanical"],["Gill - Barbecue","Office"],["Glass Tools","Body"],["Guniwheel","Body"],["Hand Tools","Body"],["Hand Tools - Tool Box","Body"],["Headlamp Aiming Machine","Body"],["Heat Gun","Body"],["Heater - Celling Mounted","Facility"],["Heater - Electic","Facility"],["Heater - Kerosene","Facility"],["Heater - Natural Gas / Propane","Facility"],["Hose - Air","Facility"],["Hose - Water","Facility"],["Jack - Adjustable Wheel Stand w/Casters","Body"],["Jack - Adjustable Wheel Stand wo/Casters","Body"],["Jack - Air jack","Body"],["Jack - Bottle","Body"],["Jack - Door Lift","Body"],["Jack - Floor Jack","Body"],["Jack - Pinch Weld Stand W/Casters","Body"],["Jack - Pinch Weld Stand wo/Casters","Body"],["Jack - Stand","Body"],["Jack - Stand Under Host","Facility"],["Jack - Transmission / Engine","Body"],["Janitorial Equipment","Facility"],["Ladder - Extension","Facility"],["Ladder - Step Ladder","Facility"],["Ladder - Step Platform Large","Paint"],["Ladder - Step Platform Scaffolding","Facility"],["Ladder - Step Platform Small","Paint"],["Lawn - Mower Push","Facility"],["Lawn - Mower Ride","Facility"],["Lawn - Snow Blower","Facility"],["Lawn - Tools","Facility"],["Lift - 2 Post","Facility"],["Lift - 4 Post","Facility"],["Lift - Floor Mount","Body"],["Lift - Low/Mid Rise","Body"],["Lockers","Facility"],["Machinery - Scissor Lift","Facility"],["Machinery - Skid Steer","Facility"],["Magnetic Induction Heater","Body"],["Microwave","Office"],["Mobile - Creeper","Body"],["Mobile - Engine Hoist","Mechanical"],["Mobile - Plastic Cart","Body"],["Mobile - Seat","Body"],["Mobile - Work Cart","Body"],["Mop/Bucket Set","Facility"],["Network Equipment","Office"],["OEM Certification Specific Tools","Body"],["Other","Body"],["Paint - Booth","Paint"],["Paint - Chips / Sample Cards Cabinet","Paint"],["Paint - Gun Cleaner","Paint"],["Paint - Infrared Curing/Heat Lamp","Paint"],["Paint - Mix Room","Paint"],["Paint - Mixing Bank","Paint"],["Paint - Moble Paper Dispenser","Paint"],["Paint - Moble Plastic Dispenser","Paint"],["Paint - Optical Match Tool","Paint"],["Paint - PPAR - Fresh Air System","Paint"],["Paint - Prep Booth","Paint"],["Paint - Prep Deck","Paint"],["Paint - Shaker","Paint"],["Paint - Solvent Recycler","Paint"],["Paint - UV Curing System - Heat/Lamp","Paint"],["Paint - Wall Mounted Paper Dispenser","Paint"],["Paint - Waterborne Air Dryer System","Paint"],["Paint -Computer Mix System / Scale","Paint"],["Paint -UV Curing Light","Paint"],["Paint Solvent Trasfer Pump","Paint"],["Paper Shredder","Office"],["Parts Washer / Solvent Tank","Mechanical"],["PDR Tools","Body"],["Plants - Plastic","Office"],["Plasma Cutter","Body"],["Plastic Welder Kit - Hot Staples","Body"],["Popcorn - Floor","Office"],["Popcorn - Table Top","Office"],["Porta Power","Body"],["Portable Oil Lift Drain","Body"],["Portable Work Light","Mechanical"],["Press - Bench Press Hydraulic","Mechanical"],["Press - Floor Press Hydraulic","Mechanical"],["Press - Strut Compressor Tool","Mechanical"],["Press - Wall Press Hydraulic","Mechanical"],["Rack - Glass/Windshield - Floor","Parts"],["Rack - GlassWindshield - Wall Mount","Parts"],["Racks - Body Supplies - Stationery","Body"],["Racks - Detail Supplies - Stationery","Detail"],["Racks - Office Supplies - Stationery","Office"],["Racks - Paint Supplies - Mobile","Paint"],["Racks - Paint Supplies - Stationery","Paint"],["Racks - Parts Bin- Mobile","Parts"],["Racks - Parts Cart - Mobile","Parts"],["Racks - Parts Cart - Stationary","Parts"],["Racks - Parts Storage Shelves - Stationery","Parts"],["Racks - Parts Supplies - Stationery","Parts"],["Reciprocating Saws","Body"],["Reels - Air Hose Automatic","Facility"],["Reels - Air Hose Manual","Facility"],["Reels - Air Water Automatic","Facility"],["Reels - Electrical Cord","Facility"],["Refrigerator - Large","Office"],["Refrigerator - Small","Office"],["Rivet Gun - Battery","Body"],["Rivet Gun - Hydraulic","Body"],["Rivet Gun - Manual","Body"],["Rivet Gun - Nut / Thread Setting","Body"],["Rivet Gun - Pneumatic","Body"],["Rivet Gun - SPR","Body"],["Safe - Floor Safe Large","Office"],["Safe - Floor Safe Small","Office"],["Sand Blaster - Cabinet","Body"],["Sand Blaster - Mobile","Body"],["Secondary Containment - Oil and Antifreeze","Mechanical"],["Secondary Containment - Solvent and Water","Paint"],["Security - Camera","Facility"],["Security - System -DVR","Facility"],["Sheet Metal - Bead Roller","Body"],["Sheet Metal - Brake","Body"],["Sheet Metal - English Wheels Press","Body"],["Sheet Metal - Louver Press","Body"],["Sheet Metal - Power Hammer","Body"],["Sheet Metal - Shrinker Stretchers","Body"],["Shipping Container - Large","Facility"],["Shipping Container - Small","Facility"],["Smoke Leak Machine","Mechanical"],["Stand - Body - Mobile","Body"],["Stand - Bumper - Folding","Body"],["Stand - Bumper - Mobile Free Standing Rack - Tree","Parts"],["Stand - Bumper - Stationary Free Standing Rack","Body"],["Stand - Bumper - Wall Mounted","Body"],["Stand - Bumper - Workstand Extension Bar","Body"],["Stand - Engine","Mechanical"],["Stand - Paint - Bumper Folding","Paint"],["Stand - Paint - Bumper Mobile","Paint"],["Stand - Paint - Bumper Stationery","Paint"],["Stand - Paint - Door Mobile","Paint"],["Stand - Paint - Hood Mobile","Paint"],["Stand - Paint - Mobile","Paint"],["Stand - Paint - Stationery","Paint"],["Table - Folding Plastic","Office"],["Table - Large Rectangle","Office"],["Table - Large Round","Office"],["Table - Large Square","Office"],["Table - Med Rectangle","Office"],["Table - Med Round","Office"],["Table - Med Square","Office"],["Table - Small Rectangle","Office"],["Table - Small Round","Office"],["Table - Small Square","Office"],["Telephone Equipment","Facility"],["Telephones","Facility"],["Thermal Imager - Camera","Mechanical"],["Tire - Changer - Mount / Dismount","Mechanical"],["Tire - Wheel Balancer","Mechanical"],["Trash - Compactor","Facility"],["Trash Can - Metal","Paint"],["Trash Can - Plastic","Body"],["Trash Can - Stainless","Office"],["TV - Large","Office"],["TV - Small","Office"],["Utility Vehicles - ATV","Facility"],["Utility Vehicles - Golf Cart - Electric","Facility"],["Utility Vehicles - Golf Cart - Gas","Facility"],["Utility Vehicles - Trailer","Facility"],["Vacuum - Carpet Cleaner","Office"],["Vacuum - Carpet Vacuum","Office"],["Vacuum - Central Vacuum System","Facility"],["Vacuum - Dust Extraction System","Facility"],["Vacuum - Dustless Sanding System","Body"],["Vacuum - Shop Vacuum","Detail"],["Vacuum - Weld Fume Extraction","Body"],["Vending - Drinks","Office"],["Vending - Snacks","Office"],["Wash - Clarifier","Facility"],["Wash - Power Washer Electic","Detail"],["Wash - Power Washer Electic w/Heat","Detail"],["Wash - Power Washer Gas","Detail"],["Wash - Power Washer Gas w/Heat","Detail"],["Welder - Acetylene Torch Mobile Kit","Body"],["Welder - Aluminum","Aluminum"],["Welder - Aluminum Welding Station w/Tools","Aluminum"],["Welder - ARC 220 V","Body"],["Welder - MIG 110 V","Body"],["Welder - MIG 110 V Gasless","Body"],["Welder - MIG 220 V","Body"],["Welder - MIG Pulse Welder","Body"],["Welder - Plastic","Body"],["Welder - Resistance Welder","Body"],["Welder - Stud Welder","Body"],["Welder - TIG","Body"],["Welding Blanket","Body"],["Wench - Mobile","Body"]]};
+const LIST_TITLE={C:'Center photos',H:'Hero shots',L:'Licensing & permits',A:'Assets'};
+let armed=null; /* {cat,label}: what the big bar photographs. label '' = regular photos, no item */
+const items=k=>(LISTS[k]||[]).map(x=>Array.isArray(x)?{n:x[0],d:x[1]||''}:typeof x==='string'?{n:x,d:''}:x);
+function setFocus(){$('app').classList.toggle('focus',!$('pk').hidden||!!armed)}
+function drawArm(){setFocus();
+  document.querySelectorAll('.cat').forEach(b=>{const m=!!armed&&armed.cat===b.dataset.k;b.classList.toggle('on',m);b.classList.toggle('lock',m&&!!LISTS[b.dataset.k])});
+  const el=$('arm');if(!armed){el.hidden=true;return}
+  const k=armed.cat,ctr=$('center').value;el.hidden=false;el.style.setProperty('--c',`var(--${k})`);
+  const inSet=p=>!armed.sk||(p.sk===armed.sk&&p.ser===armed.ser);
+  const n=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===armed.label&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===armed.label&&inSet(j)).length;
+  $('armK').textContent=k;$('armL').textContent=armed.label||`${catN(k)} photos`;
+  $('armN').className=n?'':'hint';
+  const ax=(armed.free?' \u00b7 with details':'')+(armed.sk&&!armed.free?` \u00b7 Set ${armed.ser}`:'')+(armed.asset?` \u00b7 + Assets: ${armed.asset}`:'');
+  $('armN').textContent=(n?`${n} taken`:`Tap here to take photos`)+ax;
+  /* Details button only once this photo group has at least one photo */
+  const setN=armed.sk?metas().filter(p=>p.center===ctr&&p.sk===armed.sk&&p.ser===armed.ser).length+queue.filter(j=>j.sk===armed.sk&&j.ser===armed.ser).length:0;
+  $('armNext').hidden=true;$('armDet').hidden=!(detOn()&&isAsset(armed)&&armed.sk&&setN>0);
+  const subs=grpOf(k,armed.label);
+  $('subs').innerHTML=subs.length>1?subs.map(s=>{const c=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===s.n&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===s.n&&inSet(j)).length;
+    return`<button data-sub="${esc(s.n)}" aria-pressed="${s.n===armed.label}">${esc(s.s)}${c?`<i>\u2713 ${c}</i>`:''}</button>`}).join(''):'';
+  $('shoot').setAttribute('aria-label',`Take photo: ${armed.label||catN(k)}`);
+}
+function updDetBtn(){const b=$('pkDet'),k=$('pk').dataset.k;b.hidden=!(k==='A'&&detOn());b.innerHTML='Take photos with details'+(aiOn()&&on('aiFill')?'<small>\u2728 AI enabled</small>':'')}
+function openPk(k,keep){
+  $('pk').style.setProperty('--c',`var(--${k})`);
+  $('pkT').textContent=`${LIST_TITLE[k]} \u00b7 ${$('center').value}`;$('pkq').value='';
+  if(!keep){focusG='';openG.clear();aiSug={k:'',names:[],busy:false}}$('pk').dataset.k=k;$('pk').hidden=false;setFocus();drawPk();$('pkl').scrollTop=0;
+  if(!keep)aiSuggest(k);
+}
+const CAM='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>';
+function drawPk(){
+  const k=$('pk').dataset.k,q=$('pkq').value.trim().toLowerCase(),ctr=$('center').value;updDetBtn();
+  const done={};metas().forEach(p=>{if(p.center===ctr&&p.cat===k&&p.label)done[p.label]=(done[p.label]||0)+1});
+  /* search: every typed word must match the start of a word in the item name ("ho" -> Hose, Hoist, Hood; "weld" -> Welders) */
+  const qw=q.split(/[^a-z0-9]+/).filter(Boolean);
+  const words=n=>n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const hit=it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))};
+  let list=items(k).filter(it=>!qw.length||hit(it));
+  const mark=n=>!qw.length?esc(n):n.split(/([^A-Za-z0-9]+)/).map(s=>{const t=qw.find(t=>s.toLowerCase().startsWith(t));return t?`<b class="m">${esc(s.slice(0,t.length))}</b>${esc(s.slice(t.length))}`:esc(s)}).join('');
+  const row=(it,disp=it.n)=>`<button data-n="${esc(it.n)}" class="${done[it.n]?'has':''}"><span class="t">${mark(disp)}${it.d?`<small>${esc(it.d)}</small>`:''}</span>${done[it.n]?`<span class="n" aria-label="${done[it.n]} photos taken">${CAM}${done[it.n]}</span>`:''}</button>`;
+  let html='';
+  if(k==='A'){const g={};list.forEach(it=>(g[it.d||'Other']=g[it.d||'Other']||[]).push(it));
+    html=Object.keys(g).sort().map(d=>`<div class="gh">${esc(d)} \u00b7 ${g[d].length}</div>`+g[d].map(it=>row({n:it.n,d:''})).join('')).join('')}
+  else if(k==='L'||k==='C'||k==='H'){const order=[],by={};list.forEach(it=>{if(!by[it.g]){by[it.g]=[];order.push(it.g)}by[it.g].push(it)});
+    if(ctr!==gACtr){for(const x in gA)delete gA[x];gACtr=ctr}
+    const ac=a=>{const n=metas().filter(p=>p.center===ctr&&p.cat==='A'&&p.label===a).length;return n?`<span class="n">${CAM}${n}</span>`:''};
+    if(focusG&&by[focusG])order.splice(0,order.length,focusG);   /* asset picked: show only that item's photos */
+    const gc=g=>metas().filter(p=>p.center===ctr&&p.cat===k&&by[g].some(x=>x.n===p.label)).length;
+    html=order.map(g=>{const its=by[g],as=its[0].a;if(its.length===1&&!its[0].s&&!as)return row(its[0]);
+      if(!as){const n=gc(g),d=its.map(x=>x.s).filter(Boolean).join(' \u2192 ');
+        return `<button data-grp="${esc(g)}" class="${n?'has':''}"><span class="t">${mark(g)}<small>${esc(d)}${its[0].d?' \u2014 '+esc(its[0].d):''}</small></span>${n?`<span class="n">${CAM}${n}</span>`:''}</button>`}
+      const gn=gc(g),open=as&&(openG.has(g)||!!q);
+      let head=`<div class="gh sub${gn?' done':''}${as?' tap':''}"${as?` data-open="${esc(g)}" role="button" aria-expanded="${open}"`:''}><span style="flex:1">${mark(g)}</span>${as?'<span class="ab">+ Assets</span>':''}${gn?`<span class="n">${CAM}${gn}</span>`:''}${as?`<span class="chev">${open?'\u25B4':'\u25BE'}</span>`:''}</div>`;
+      if(as&&!open)return head;
+      if(as){const ch=gA[g];
+        if(ch===undefined)return head+`<div class="pick">Which asset is it? Pick one first.</div>`+as.map(a=>`<button class="asb" data-g="${esc(g)}" data-av="${esc(a)}"><span class="t">${esc(a)}</span>${ac(a)}</button>`).join('')+`<button class="asb no" data-g="${esc(g)}" data-av="">No \u2014 Licensing only</button>`;
+        head+=`<button class="asb sel" data-g="${esc(g)}" data-chg="1"><span class="t">${ch?'Asset: '+esc(ch):'Licensing only'}<small>Tap to change \u00b7 pick the photo below</small></span></button>`}
+      return head+its.map(it=>row(it,it.s)).join('')}).join('')}
+  else html=list.map(it=>row(it)).join('');
+  html=sugHtml(k)+html;
+  $('pkl').innerHTML=html||'<div class="empty">Nothing matches. Tap \u201cJust take photos\u201d to shoot without picking.</div>';
+}
+function arm(k,label,asset,sk,ser,gts){armed={cat:k,label,asset:asset||'',sk:sk||'',ser:ser||0,gts:gts||0};$('pk').hidden=true;$('app').classList.remove('typing');drawArm();
+  toast(asset?`Saving to Licensing + Assets: ${asset}`:label?`Tap the bar to photograph ${label}`:`Tap the bar to take ${catN(k)} photos`);
+  if(!live)shoot(k)}
+function disarm(){armed=null;$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');drawArm()}
+$('pkFree').addEventListener('click',()=>arm($('pk').dataset.k,''));
+/* Take photos with details: photos first, then the asset form (AI can work out which asset it is) */
+$('pkDet').addEventListener('click',()=>{const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
+  arm('A','','','A:free',ser);armed.free=true;drawArm();toast('Take the photos, then tap Done for the details')});
+const gA={},openG=new Set();let gACtr='',focusG='';
+const grpOf=(k,n)=>{const it=items(k).find(x=>x.n===n);return it&&it.g&&it.s?items(k).filter(x=>x.g===it.g):[]};
+const nextOf=(k,n)=>{const g=grpOf(k,n),i=g.findIndex(x=>x.n===n);return i>=0?g[i+1]:null};   /* asset picked under each Licensing heading ('' = Licensing only) */
+$('pkl').addEventListener('click',e=>{const hd=e.target.closest('[data-open]');if(hd){const g=hd.dataset.open;openG.has(g)?openG.delete(g):openG.add(g);drawPk();return}
+  const b=e.target.closest('button');if(!b)return;
+  const k=$('pk').dataset.k;
+  if(b.dataset.open!==undefined)return;
+  if(b.dataset.g!==undefined){const first=items(k).find(x=>x.g===b.dataset.g);if(first)startItem(k,first.n,b.dataset.av);return}
+  if(b.dataset.grp!==undefined){const first=items(k).find(x=>x.g===b.dataset.grp);if(first)startItem(k,first.n,'');return}
+  if(b.dataset.n)startItem(k,b.dataset.n,'')});
+/* ---------- photo sets: every Done closes a set. Picking something that already has photos shows its master photo ---------- */
+const skOf=(k,label,asset)=>{if(asset)return 'A:'+asset;const it=items(k).find(x=>x.n===label);if(it&&it.g&&it.s)return k+':'+it.g;return label?k+':'+label:''};
+const titleOf=(k,label,asset)=>{if(asset)return asset;const it=items(k).find(x=>x.n===label);return it&&it.g&&it.s?it.g:label};
+function setsOf(key){const ctr=$('center').value,m={};metas().forEach(p=>{if(p.center===ctr&&p.sk===key)(m[p.ser]=m[p.ser]||[]).push(p)});
+  return Object.keys(m).map(Number).sort((a,b)=>a-b).map(s=>{const ps=m[s].sort((a,b)=>a.ts-b.ts);const own=ps.filter(p=>p.cat===k0(key));const ms=(()=>{const m=mainOf(`${ps[0].center}|${ps[0].gts}`,ps);return m&&m.cat===k0(key)?m:ps.find(p=>p.cat===k0(key))||ps[0]})();return{ser:s,n:own.length||ps.length,master:ms,gts:ms.gts}})}
+const k0=key=>key.split(':')[0];
+function startItem(k,label,asset){const key=skOf(k,label,asset),sets=key?setsOf(key):[];
+  if(!sets.length){arm(k,label,asset,key,1);return}
+  const nxt=Math.max(...sets.map(s=>s.ser))+1,tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  $('askT').textContent='Already photographed';const pid=(c,t)=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${c}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`};
+  $('askItem').textContent=`${titleOf(k,label,asset)} already has ${sets.length>1?sets.length+' photo groups':'a photo group'} at center ${$('center').value}. Add to one, or start a new group (for example a second unit).`;
+  $('askList').innerHTML=sets.map(s=>`<button class="as ms" data-ser="${s.ser}" data-gts="${s.gts}">${s.master.thumb?`<img src="${s.master.thumb}" alt="">`:''}<span>Add to ${pid($('center').value,s.gts)}<small>Master photo \u00b7 ${s.n} photo${s.n>1?'s':''} \u00b7 ${tm(s.master.ts)}</small></span></button>`).join('');
+  $('askNo').textContent='Start a new photo group';
+  $('ask').dataset.k=k;$('ask').dataset.n=label;$('ask').dataset.a=asset||'';$('ask').dataset.key=key;$('ask').dataset.nxt=nxt;$('ask').hidden=false}
+const askArm=(ser,gts)=>{const d=$('ask').dataset;$('ask').hidden=true;arm(d.k,d.n,d.a,d.key,ser,gts)};
+$('askList').addEventListener('click',e=>{const b=e.target.closest('[data-ser]');if(b)askArm(+b.dataset.ser,+b.dataset.gts)});
+$('askNo').addEventListener('click',()=>askArm(+$('ask').dataset.nxt));
+$('askX').addEventListener('click',()=>{$('ask').hidden=true});
+$('pkq').addEventListener('input',()=>{drawPk();$('pkl').scrollTop=0});
+$('pkq').addEventListener('focus',()=>$('app').classList.add('typing'));
+$('pkX').addEventListener('click',()=>{$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');setFocus()});
+$('shoot').addEventListener('click',()=>{if(armed)shoot(armed.cat)});
+$('subs').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b||!armed)return;armed.label=b.dataset.sub;drawArm()});
+$('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(armed.cat,armed.label);if(nx){arm(armed.cat,nx.n,armed.asset,armed.sk,armed.ser);toast('Next: '+nx.s)}});
+/* Done: the set is complete; back to the full list (W and T go back to the main screen) */
+$('armX').addEventListener('click',()=>{const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
+  if(a&&a.sk)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
+  const back=()=>{if(k&&LISTS[k])openPk(k)};
+  if(detOn()&&isAsset(a)&&a.sk&&metas().some(p=>p.center===$('center').value&&p.sk===a.sk&&p.ser===a.ser)){openDet(a,'end',back);return}
+  back()});
+
+/* ---------- taking photos: grab the frame now, finish saving in the background, one at a time ---------- */
+const queue=[];let pumping=false;
+function shoot(k){
+  if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return}
+  if(live)snap(k);
+  else{pendingCat=k;const inp=$(mode==='lib'?'pickMany':'pick');inp.value='';inp.click()}
+}
+function snap(k){
+  const v=$('vid');if(!v.videoWidth){toast('Camera is still starting');return}
+  if(queue.length>=6){toast('Saving photos\u2026 one second');return}
+  const label=armed&&armed.cat===k?armed.label:'',ts=Date.now();
+  const w=v.videoWidth,h=v.videoHeight,[,max,q]=QUAL[qi],r=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const asset=armed&&armed.cat===k?armed.asset||'':'';
+  const mine=armed&&armed.cat===k;if(mine&&!armed.gts)armed.gts=ts;
+  const sk=mine?armed.sk:'',ser=mine?armed.ser:0,gts=mine?armed.gts:ts;
+  const job={k,label,asset,sk,ser,gts,ts,thumb:draw(c,c.width,c.height,400,.7),blob:null};
+  queue.push(job);flash();buzz();bump(k);if(asset)bump('A');
+  const done=b=>{job.blob=b||'fail';c.width=c.height=0;pump()};
+  try{c.toBlob(done,'image/jpeg',q)}catch(e){done(null)}
+}
+function bump(k){const el=$('n'+k);el.textContent=(+el.textContent||0)+1;if(armed&&armed.cat===k)drawArm()}
+async function pump(){
+  if(pumping)return;pumping=true;let n=0;
+  try{while(queue.length&&queue[0].blob){
+    const j=queue[0];let data=null;
+    try{if(j.blob!=='fail')data=await toData(j.blob)}catch(e){}
+    queue.shift();
+    if(!data){toast('One photo didn\u2019t save \u2014 try again');continue}
+    try{const sp=await save(j.k,{data,thumb:j.thumb},j.ts,j.label,j.sk,j.ser,j.gts);if(aiNeedsPick(sp))aiQ.push(sp.id);if(j.asset)await save('A',{data,thumb:j.thumb},j.ts+1,j.asset,j.sk,j.ser,j.gts);n++}catch(e){toast('Phone storage is full \u2014 sync or remove photos')}
+  }}finally{pumping=false}
+  if(n)toast(armed&&armed.label?`Saved \u00b7 ${armed.label}`:'Photo saved');
+  drawCounts();drawArm();if(!queue.length){updNet();aiWork().then(()=>sync());}
+}
+async function save(k,img,when,label,sk,ser,gts){
+  const ts=when||Date.now(),id=ts.toString(36)+Math.random().toString(36).slice(2,6);
+  const center=$('center').value.trim(),lab=label??(armed&&armed.cat===k?armed.label:'');
+  if(sk===undefined&&armed&&armed.cat===k){if(!armed.gts)armed.gts=ts;sk=armed.sk;ser=armed.ser;gts=armed.gts}
+  gts=gts||ts;
+  /* photo ID = center + time of the group's first photo; number = 1, 2, 3... within that group (all photo types) */
+  const grp=metas().filter(m=>m.center===center&&m.cat===k&&m.gts===gts),seq=Math.max(grp.length,...grp.map(m=>m.seq||0))+1;
+  const p={id,cat:k,ts,center,label:lab,seq,gts,sk:sk||'',ser:ser||0,data:img.data,thumb:img.thumb,synced:false};
+  await put(p);return p;
+}
+let pendingCat=null;
+async function saveA(k,img,ts){ts=ts||Date.now();await save(k,img,ts);const a=armed&&armed.cat===k?armed:null;if(a&&a.asset)await save('A',img,ts+1,a.asset,a.sk,a.ser,a.gts)}
+$('pad').addEventListener('click',e=>{
+  const b=e.target.closest('.cat');if(!b)return;const k=b.dataset.k;
+  if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return}
+  if(LISTS[k]&&armed&&armed.cat===k){toast('Tap \u2713 Done first to pick something else');return}   /* locked while an item is picked */
+  if(LISTS[k]){armed=null;drawArm();openPk(k);return}
+  /* W and T: open the camera bar; photos are taken only from the bar */
+  arm(k,'');
+});
+$('pick').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f||!pendingCat)return;
+  const k=pendingCat;pendingCat=null;await saveA(k,await toImg(f));toast(catN(k)+' photo saved');buzz();drawCounts();drawArm();updNet();sync();
+});
+$('pickMany').addEventListener('change',async e=>{
+  const fs=[...e.target.files];if(!fs.length||!pendingCat)return;
+  const k=pendingCat,n=catN(k);pendingCat=null;
+  for(let i=0;i<fs.length;i++){toast(`Adding ${n} photos\u2026 ${i+1} of ${fs.length}`);await saveA(k,await toImg(fs[i]),fs[i].lastModified||Date.now())}
+  toast(`Added ${fs.length} ${n} photo${fs.length>1?'s':''}`);buzz();drawCounts();drawArm();updNet();sync();
+});
+
+/* ---------- waiting-to-sync notice ---------- */
+let syncProg='';
+function drawPend(){
+  const pend=metas().filter(p=>!p.synced).length,tg=targets(),el=$('pend');
+  if(!pend){el.hidden=true;return}
+  el.hidden=false;
+  el.innerHTML=!(tg.ait||tg.od)
+    ?`<b>${pend} photo${pend>1?'s':''} only on this phone.</b> Sync isn\u2019t set up yet \u2014 tap to open Settings.`
+    :`<b>${pend} photo${pend>1?'s':''} waiting to sync${syncProg?' \u00b7 '+syncProg:''}.</b> Keep the app open to finish. If you close it, nothing is lost \u2014 they\u2019re saved on this phone and sync next time you open the app${navigator.onLine?'':' with a signal'}.`;
+}
+$('pend').addEventListener('click',()=>{const tg=targets();if(!(tg.ait||tg.od)){odDraw();open('set')}else{sync();toast(navigator.onLine?'Syncing\u2026':'No signal \u2014 will sync when online')}});
+addEventListener('beforeunload',e=>{if(queue.length||(!$('pend').hidden&&!$('pend').textContent.includes('only on'))){e.preventDefault();e.returnValue=''}});
+/* ---------- counts: photos saved on this phone for the current center number ---------- */
+function drawCounts(){const ctr=$('center').value,ps=metas().filter(p=>p.center===ctr);
+  CATS.forEach(c=>{const n=ps.filter(p=>p.cat===c.k).length+queue.filter(j=>j.k===c.k||(c.k==='A'&&j.asset)).length;$('n'+c.k).textContent=n||''})}
+
+/* ---------- naming ---------- */
+function fname(p){const d=new Date(p.gts||p.ts),z=n=>String(n).padStart(2,'0');
+  const ctr=/^\d{4}$/.test(p.center||'')?p.center:'0000';
+  /* keep letters, numbers, spaces and in-word dashes: "A/C - Single R-134a" -> "AC Single R-134a" */
+  const lb=(p.label||'').replace(/[^A-Za-z0-9 \-]+/g,'').split(/\s+/).map(w=>w.replace(/^-+|-+$/g,'')).filter(Boolean).join(' ').slice(0,90).trim();
+  /* e.g. 0001-160039-2 Licensing_AC Refrigerant Recycling Unit Information Tag 2026-12-19.jpg (photo ID + number in the group) */
+  return `${ctr}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}-${p.seq||1} ${catN(p.cat)}${lb?'_'+lb:''} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.jpg`}
+
+/* ---------- sync ---------- */
+let syncing=false;
+/* ---------- OneDrive (Microsoft sign-in with PKCE, uploads through Microsoft Graph) ---------- */
+const OD='https://login.microsoftonline.com/consumers/oauth2/v2.0',SCOPE='Files.ReadWrite User.Read offline_access';
+const redirect=location.origin+location.pathname;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const CID0='ac49c8d8-124b-48a5-aa36-b19702d85a21';/* AIT Camera app registration (public ID, not a secret) */
+const odOn=()=>!!pref.get('odrt','');
+const odFolder=()=>(pref.get('odfolder','')||'AIT Photos').split('/').map(s=>s.trim()).filter(Boolean).join('/');
+const hosted=()=>location.protocol==='https:'&&!/claudeusercontent|claude\.ai/.test(location.host);
+function odDraw(){
+  $('odEx').textContent=`${odFolder()}/${$('center').value||'1794'}/Assets/`;
+  $('odBtn').textContent=odOn()?'Sign out of OneDrive':'Sign in to OneDrive';
+  $('odBtn').disabled=!hosted()&&!odOn();$('odBtn').style.opacity=$('odBtn').disabled?.4:1;
+  const er=pref.get('oderr','');$('odSt').style.color=er&&!odOn()?'#ff8a8a':'';
+  $('odSt').textContent=(er&&!odOn()?er+' ':'')+(odOn()?`Connected${pref.get('odname','')?' as '+pref.get('odname',''):''}. Photos sync automatically when online.`:(hosted()?'Not connected.':'OneDrive sync works once this page is hosted on your own https site (for example inside AIT). It can\u2019t sign in from inside Claude.'))+` (${VER})`;
+}
+$('odfolder').value=pref.get('odfolder','');if(!pref.get('odcid',''))pref.set('odcid',CID0);$('odcid').value=pref.get('odcid','');
+$('odfolder').addEventListener('input',e=>{pref.set('odfolder',e.target.value);odDraw()});
+$('odcid').addEventListener('change',e=>pref.set('odcid',e.target.value.trim()));
+$('odBtn').addEventListener('click',async()=>{
+  if(odOn()){['odrt','odat','odexp','odname'].forEach(k=>pref.set(k,''));odDraw();updNet();return}
+  const cid=pref.get('odcid','');if(!cid){toast('Enter the Microsoft app ID first');$('odcid').focus();return}
+  const v=b64u(crypto.getRandomValues(new Uint8Array(32))),st=b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  pref.set('odv',v);pref.set('ods',st);
+  location.href=OD+'/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:redirect,scope:SCOPE,code_challenge:ch,code_challenge_method:'S256',state:st,prompt:'select_account'});
+});
+async function odToken(params){
+  const r=await fetch(OD+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:pref.get('odcid',''),scope:SCOPE,...params})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||r.status);
+  pref.set('odat',j.access_token);pref.set('odexp',Date.now()+(j.expires_in-120)*1000);if(j.refresh_token)pref.set('odrt',j.refresh_token);
+  return j.access_token;
+}
+async function odAccess(){
+  if(Date.now()<+pref.get('odexp',0))return pref.get('odat','');
+  const rt=pref.get('odrt','');if(!rt)return null;
+  try{return await odToken({grant_type:'refresh_token',refresh_token:rt})}
+  catch(e){if(navigator.onLine&&/invalid_grant|AADSTS/.test(e.message)){pref.set('odrt','');toast('Sign in to OneDrive again in Settings');odDraw()}return null}
+}
+async function odReturn(){
+  const q=new URLSearchParams(location.search);if(!q.get('code')&&!q.get('error'))return;
+  history.replaceState(null,'',redirect);
+  const fail=m=>{pref.set('oderr',m);odDraw();open('set');toast('OneDrive sign-in failed')};
+  if(q.get('error')){fail(`Microsoft said: ${q.get('error')} \u2014 ${q.get('error_description')||''}`);return}
+  if(!pref.get('odv',''))return fail(navigator.standalone?'Sign-in came back to a different copy of the app. Open the camera in a Safari tab and sign in there.':'Sign-in came back without its start record. Try again from a Safari tab.');
+  if(q.get('state')!==pref.get('ods',''))return fail('Sign-in reply didn\u2019t match the request. Try again.');
+  try{const t=await odToken({grant_type:'authorization_code',code:q.get('code'),code_verifier:pref.get('odv',''),redirect_uri:redirect});
+    try{const me=await (await fetch('https://graph.microsoft.com/v1.0/me',{headers:{Authorization:'Bearer '+t}})).json();pref.set('odname',me.userPrincipalName||me.displayName||'')}catch(e){}
+    pref.set('oderr','');toast('OneDrive connected')}catch(e){return fail('Token step failed: '+e.message)}
+  pref.set('odv','');odDraw();
+}
+/* Each photo stays ONE file in OneDrive. The first upload remembers the file's OneDrive id; later changes
+   (new details, a new name, another category) rename/move that same file and replace its contents. */
+const odDirOf=p=>[...odFolder().split('/'),p.center||'0000',catN(p.cat)];
+const odPathOf=p=>[...odDirOf(p),fname(p)].join('/');
+const GR='https://graph.microsoft.com/v1.0/me/drive';
+const enc=a=>a.split('/').map(encodeURIComponent).join('/');
+/* call before changing anything that affects a synced photo's name or folder */
+function markChanged(p){if((p.odDone||p.synced)&&!p.odId&&!p.odPath)p.odPath=odPathOf(p);if(p.odDone||p.aitDone||p.synced)p.reup=true;p.synced=false;p.odDone=false;p.aitDone=false}
+async function odEnsureDir(t,dir){/* make sure the folder path exists (PATCH needs it) */
+  let parent='root';for(const part of dir){const r=await fetch(`${GR}/items/${parent}/children`,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},
+    body:JSON.stringify({name:part,folder:{},'@microsoft.graph.conflictBehavior':'fail'})});
+    if(r.ok){parent=(await r.json()).id}else{const g=await fetch(`${GR}/items/${parent}:/${encodeURIComponent(part)}`,{headers:{Authorization:'Bearer '+t}});if(!g.ok)throw new Error('OneDrive folder '+g.status);parent=(await g.json()).id}}
+  return parent}
+async function odPut(t,urlBase,blob,cb){let r;
+  if(blob.size<4e6)r=await fetch(urlBase+'/content'+(cb?'?@microsoft.graph.conflictBehavior='+cb:''),{method:'PUT',headers:{Authorization:'Bearer '+t,'Content-Type':'image/jpeg'},body:blob});
+  else{const s=await fetch(urlBase+'/createUploadSession',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':cb||'replace'}})});
+    if(!s.ok)throw new Error('OneDrive '+s.status);const {uploadUrl}=await s.json();
+    r=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes 0-${blob.size-1}/${blob.size}`},body:blob})}
+  if(!r.ok)throw new Error('OneDrive '+r.status);return r.json().catch(()=>({}))}
+async function odUpload(p,blob){
+  const t=await odAccess();if(!t)throw new Error('signin');
+  const name=fname(p),dir=odDirOf(p);
+  /* older uploads only know their path: look up the id */
+  if(!p.odId&&p.odPath){const g=await fetch(`${GR}/root:/${enc(p.odPath)}`,{headers:{Authorization:'Bearer '+t}});if(g.ok)p.odId=(await g.json()).id;p.odPath=''}
+  if(p.odId){
+    const cur=await fetch(`${GR}/items/${p.odId}`,{headers:{Authorization:'Bearer '+t}});
+    if(cur.ok){const it=await cur.json(),want='/drive/root:/'+dir.join('/');
+      const here=decodeURIComponent((it.parentReference?.path||'')).replace(/^\/drive\/root:/,'/drive/root:');
+      if(it.name!==name||here!==want){const parentId=await odEnsureDir(t,dir);
+        const m=await fetch(`${GR}/items/${p.odId}?@microsoft.graph.conflictBehavior=replace`,{method:'PATCH',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({name,parentReference:{id:parentId}})});
+        if(!m.ok)throw new Error('OneDrive rename '+m.status)}
+      await odPut(t,`${GR}/items/${p.odId}`,blob);return}
+    if(cur.status!==404)throw new Error('OneDrive '+cur.status);
+    p.odId='';   /* the file was deleted in OneDrive: upload it again */
+  }
+  const j=await odPut(t,`${GR}/root:/${enc(dir.join('/')+'/'+name)}:`,blob,p.reup?'replace':'rename');
+  if(j.id)p.odId=j.id;
+}
+const targets=()=>({ait:!!pref.get('url',''),od:odOn()});
+/* deleting a photo in the app also deletes its OneDrive file (it goes to the OneDrive recycle bin) */
+const odDelQ=()=>{try{return JSON.parse(pref.get('odDel','[]'))}catch(e){return[]}};
+/* ask before deleting: from OneDrive too, or only from this phone */
+function confirmYes(title,text,btn){return new Promise(res=>{$('daT').textContent=title;$('daP').textContent=text;$('daBoth').textContent=btn;$('daBoth').hidden=$('daYesBox').hidden=false;$('daLocal').hidden=true;
+  $('daYes').value='';$('daBoth').disabled=true;$('daYes').oninput=()=>{$('daBoth').disabled=$('daYes').value.trim()!=='YES'};
+  const done=v=>{$('delAsk').hidden=true;$('daLocal').hidden=false;res(v)};$('daBoth').onclick=()=>{if($('daYes').value.trim()==='YES')done(true)};$('daNo').onclick=()=>done(false);$('delAsk').hidden=false})}
+function askDelete(ids){return new Promise(async res=>{const ps=[];for(const id of ids){const p=await get(id);if(p)ps.push(p)}
+  const inOd=ps.some(p=>p.odId||p.odDone||p.odPath||(p.synced&&odOn())),n=ps.length,what=n>1?`these ${n} photos`:'this photo';
+  const step1=()=>{$('daT').textContent=n>1?`Delete these ${n} photos?`:'Delete this photo?';
+    $('daP').textContent=inOd?(n>1?'Some of these are already in OneDrive.':'This photo is already in OneDrive.'):'It hasn\u2019t been uploaded to OneDrive.';
+    $('daLocal').hidden=false;$('daLocal').textContent=inOd?'Delete from phone only':'Delete';
+    $('daYesBox').hidden=true;$('daBoth').hidden=!inOd;$('daBoth').disabled=false;$('daBoth').textContent='Delete here and in OneDrive';$('daNo').textContent='Keep';stage=1};
+  /* step 2: only after choosing OneDrive, ask for YES */
+  const step2=()=>{$('daT').textContent='Delete from OneDrive too?';
+    $('daP').textContent=`This deletes ${what} from this phone and from OneDrive. OneDrive files go to the OneDrive recycle bin.`;
+    $('daLocal').hidden=true;$('daYesBox').hidden=false;$('daYes').value='';$('daBoth').disabled=true;$('daBoth').textContent='Delete from OneDrive';$('daNo').textContent='Cancel';stage=2;setTimeout(()=>$('daYes').focus(),50)};
+  let stage=1;
+  const done=v=>{$('delAsk').hidden=true;$('daBoth').onclick=$('daLocal').onclick=$('daNo').onclick=$('daYes').oninput=null;res(v)};
+  $('daYes').oninput=()=>{$('daBoth').disabled=$('daYes').value.trim()!=='YES'};
+  $('daLocal').onclick=()=>done('local');
+  $('daBoth').onclick=()=>{if(stage===1)step2();else if($('daYes').value.trim()==='YES')done('both')};
+  $('daNo').onclick=()=>{if(stage===2)step1();else done(null)};
+  step1();$('delAsk').hidden=false})}
+async function delPhoto(id,remote=true,run=true){const p=await get(id);
+  if(remote&&p&&(p.odId||p.odDone||p.odPath||(p.synced&&odOn()))){const q=odDelQ();q.push({id:p.odId||'',path:p.odId?'':(p.odPath||odPathOf(p)),dir:odDirOf(p).join('/'),pre:fname(p).split(' ')[0]});pref.set('odDel',JSON.stringify(q))}
+  await del(id);if(run)sync()}
+async function odList(t,dir){const out=[];let u=`${GR}/root:/${enc(dir)}:/children?$select=id,name,file&$top=999`;
+  while(u){const r=await fetch(u,{headers:{Authorization:'Bearer '+t}});if(!r.ok)break;const j=await r.json();(j.value||[]).forEach(f=>{if(f.file)out.push({id:f.id,name:f.name})});u=j['@odata.nextLink']||''}return out}
+async function odDeletes(){for(let pass=0;pass<5;pass++){const q=odDelQ();if(!q.length||!odOn()||!navigator.onLine)return;const t=await odAccess();if(!t)return;const left=[];
+  for(const d of q){try{let id=d.id;
+      if(!id&&d.path){const g=await fetch(`${GR}/root:/${enc(d.path)}`,{headers:{Authorization:'Bearer '+t}});if(g.ok)id=(await g.json()).id;else if(g.status!==404){left.push(d);continue}}
+      if(id){const r=await fetch(`${GR}/items/${id}`,{method:'DELETE',headers:{Authorization:'Bearer '+t}});if(!(r.ok||r.status===404)){left.push(d);continue}}
+      /* also remove older copies of the same photo (same photo ID and number, older name) */
+      if(d.dir&&d.pre)for(const f of await odList(t,d.dir))if(f.name.startsWith(d.pre+' '))await fetch(`${GR}/items/${f.id}`,{method:'DELETE',headers:{Authorization:'Bearer '+t}});
+    }catch(e){left.push(d)}}
+  const key=d=>JSON.stringify(d),done=new Set(q.map(key)),added=odDelQ().filter(d=>!done.has(key(d)));
+  pref.set('odDel',JSON.stringify(left.concat(added)));if(!added.length||left.length)return}}
+async function sync(){
+  const url=pref.get('url',''),tg=targets();if((!tg.ait&&!tg.od)||!navigator.onLine||syncing||queue.length)return;syncing=true;
+  try{
+    if(tg.od)await odDeletes();
+    const todo=metas().filter(p=>!p.synced);let i=0;
+    for(const m of todo){
+      if(queue.length)break;   /* taking photos comes first; sync picks up again after */
+      if(aiQ.includes(m.id)&&aiOn()&&navigator.onLine)continue;   /* wait for AI to file it */
+      syncProg=`sending ${++i} of ${todo.length}`;drawPend();
+      const p=await get(m.id);if(!p)continue;
+      const blob=await metaBlob(p);
+      if(tg.od&&!p.odDone){await odUpload(p,blob);p.odDone=true;await put(p)}
+      if(tg.ait&&!p.aitDone){
+      const fd=new FormData();fd.append('photo',blob,fname(p));fd.append('category',catN(p.cat));fd.append('categoryCode',p.cat);fd.append('center',p.center||'');fd.append('takenAt',new Date(p.ts).toISOString());fd.append('id',p.id);fd.append('item',p.label||'');fd.append('photoId',fname(p).split(' ')[0]);Object.entries(metaFields(p)).forEach(([k,v])=>fd.append(k,v));
+      const r=await fetch(url,{method:'POST',body:fd});if(!r.ok)throw new Error(r.status);
+      p.aitDone=true;}
+      p.synced=(!tg.ait||p.aitDone)&&(!tg.od||p.odDone);if(p.synced)p.reup=false;await put(p);updNet();
+    }
+  }catch(e){if(e.message!=='signin')console.warn(e)}finally{syncing=false;syncProg='';updNet()}
+}
+function updNet(){drawCounts();drawPend();
+  const ps=metas(),pend=ps.filter(p=>!p.synced).length,on=navigator.onLine,tg=targets(),url=tg.ait||tg.od;
+  $('net').classList.toggle('on',on);
+  $('netTxt').textContent=(on?'Online':'Offline')+(pend?` \u00b7 ${pend} ${url?'to sync':'on phone'}`:'');
+  $('stats').textContent=`${ps.length} photos on this phone, ${pend} not yet synced.`;
+}
+addEventListener('online',()=>{updNet();aiWork().then(()=>sync())});addEventListener('offline',updNet);
+setInterval(sync,30000);
+
+/* ================= AI + asset details + photo metadata ================= */
+const on=k=>pref.get(k,'0')==='1';
+const detOn=()=>on('aiDet');
+const aiOn=()=>on('aiOn')&&!!pref.get('aiKey','');
+const AI_MODELS=[['Fast','claude-haiku-5-5'],['Better','claude-sonnet-5-5']];
+const isAsset=a=>!!a&&!!(a.asset||(a.cat==='A'&&(a.label||a.free)));
+const assetName=a=>a.asset||a.label||'';
+const dKey=(c,sk,ser)=>`det.${c}|${sk}|${ser}`;
+const getDet=(c,sk,ser)=>{try{return JSON.parse(pref.get(dKey(c,sk,ser),'')||'null')}catch(e){return null}};
+const setDet=(c,sk,ser,d)=>pref.set(dKey(c,sk,ser),JSON.stringify(d));
+const CONDS=['New','Excellent','Good','Fair','Poor','Not working'];
+
+/* --- settings --- */
+function drawAiSet(){
+  ['aiDet','aiOn','aiFill','aiPick','aiSug'].forEach(k=>{$(k).checked=on(k)});
+  $('aiBox').hidden=!on('aiOn');
+  $('aiKey').value=pref.get('aiKey','');
+  const m=pref.get('aiModel',AI_MODELS[0][1]);
+  $('aiModel').innerHTML=AI_MODELS.map(([n,id])=>`<button class="tab" data-m="${id}" aria-pressed="${m===id}">${n}</button>`).join('');
+}
+['aiDet','aiOn','aiFill','aiPick','aiSug'].forEach(k=>$(k).addEventListener('change',e=>{pref.set(k,e.target.checked?'1':'0');drawAiSet();drawArm();if(!$('pk').hidden)drawPk()}));
+$('aiKey').addEventListener('input',()=>{pref.set('aiKey',$('aiKey').value.trim());if(!$('pk').hidden)drawPk()});
+$('aiKey').addEventListener('change',e=>pref.set('aiKey',e.target.value.trim()));
+$('aiModel').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){pref.set('aiModel',b.dataset.m);drawAiSet()}});
+$('aiTest').addEventListener('click',async()=>{$('aiSt').textContent='Testing\u2026';
+  try{const r=await aiCall([],'Reply with the JSON {"ok":true}.',30);$('aiSt').textContent=r&&r.ok?'AI is working.':'AI answered, but not as expected.'}
+  catch(e){$('aiSt').textContent='AI problem: '+e.message}});
+
+/* --- calling Claude from the phone (your own API key, kept only on this phone) --- */
+function shrink(src,max,qq){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',qq||.8);c.width=c.height=0;res(d.split(',')[1])};im.onerror=()=>rej(new Error('image'));im.src=src})}
+function frame(max){const v=$('vid');if(!live||!v.videoWidth)return null;const r=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*r);c.height=Math.round(v.videoHeight*r);c.getContext('2d').drawImage(v,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.75);c.width=c.height=0;return d.split(',')[1]}
+async function aiCall(imgs,text,maxTok){
+  const key=pref.get('aiKey','');if(!key)throw new Error('add your API key in Settings');if(!navigator.onLine)throw new Error('no connection');
+  const content=[...imgs.map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}})),{type:'text',text:text+'\nAnswer with JSON only, no other text.'}];
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:pref.get('aiModel',AI_MODELS[0][1]),max_tokens:Math.max(2000,maxTok||0),messages:[{role:'user',content}]})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error?.message||('error '+r.status));
+  /* read the JSON out of the reply even if it comes wrapped in text or a code block */
+  const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text||'').join('\n').trim();
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');
+  if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}
+  throw new Error(t?`reply wasn\u2019t readable: \u201c${t.slice(0,140)}\u201d`:`empty reply (stop: ${j.stop_reason||'unknown'})`);
+}
+
+/* --- 1. highlight what the camera sees when a list opens --- */
+let aiSug={k:'',names:[],busy:false};
+const sugTargets=k=>{const its=items(k),seen=new Set(),out=[];its.forEach(it=>{const n=it.g&&it.s?it.g:(it.g||it.n);if(!seen.has(n)){seen.add(n);out.push(n)}});return out};
+async function aiSuggest(k){
+  if(!aiOn()||!on('aiSug')||!LISTS[k])return;const img=frame(768);if(!img)return;
+  aiSug={k,names:[],busy:true};drawPk();
+  try{const names=sugTargets(k);
+    const r=await aiCall([img],`You are helping a body shop worker photograph a site for a "${LIST_TITLE[k]}" checklist. Which items from this list best match what the photo shows? List (one per line):\n${names.join('\n')}\nReturn {"picks":[up to 3 exact item names from the list, best first]}. Return {"picks":[]} if nothing matches.`,300);
+    aiSug={k,names:(r.picks||[]).filter(n=>names.includes(n)).slice(0,3),busy:false};
+  }catch(e){aiSug={k,names:[],busy:false};toast('AI: '+e.message)}
+  if(!$('pk').hidden&&$('pk').dataset.k===k)drawPk();
+}
+function sugHtml(k){
+  if(aiSug.k!==k)return '';
+  if(aiSug.busy)return '<div class="aisug">\u2728 AI is looking at the camera\u2026</div>';
+  if(!aiSug.names.length)return '';
+  return '<div class="aisug">\u2728 AI thinks this is:</div>'+aiSug.names.map(n=>`<button class="sugb" data-sug="${esc(n)}">\u2728 ${esc(n)}</button>`).join('');
+}
+$('pkl').addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(!b)return;e.stopImmediatePropagation();
+  const n=b.dataset.sug,k=$('pk').dataset.k,it=items(k).find(x=>x.g===n||x.n===n);if(!it)return;
+  if(it.a&&it.a.length){openG.add(it.g);drawPk();const h=[...$('pkl').querySelectorAll('[data-open]')].find(x=>x.dataset.open===it.g);h&&h.scrollIntoView({block:'start'});return}
+  startItem(k,it.n,'')},true);
+
+/* --- 2. pick the photo type automatically after each shot (Licensing, Center, Hero) --- */
+const aiQ=[];let aiBusy=false;
+function aiNeedsPick(p){if(!aiOn()||!on('aiPick')||!['L','C','H'].includes(p.cat))return null;
+  if(!p.label)return items(p.cat).map(x=>x.n);const g=grpOf(p.cat,p.label);return g.length>1?g.map(x=>x.n):null}
+async function aiWork(){if(aiBusy)return;aiBusy=true;
+  try{while(aiQ.length&&navigator.onLine&&aiOn()){const id=aiQ.shift(),p=await get(id);if(!p||p.aiPicked)continue;
+    const cands=aiNeedsPick(p);if(!cands)continue;
+    try{const img=await shrink(p.data,1024);
+      const r=await aiCall([img],`Photo for a "${LIST_TITLE[p.cat]}" checklist. Which ONE of these photo types does it show? (An "Information Tag" or "Inspection Tag" is a close-up of a data plate, label or tag; a "Full View" shows the whole unit.)\n${cands.join('\n')}\nReturn {"pick":"exact name from the list","confidence":0 to 1}.`,150);
+      p.aiPicked=true;
+      if(r.pick&&cands.includes(r.pick)&&r.pick!==p.label&&(r.confidence??1)>=.6){markChanged(p);p.label=r.pick;toast('\u2728 AI filed a photo as '+(items(p.cat).find(x=>x.n===r.pick)?.s||r.pick))}
+      await put(p);drawArm();drawCounts();
+    }catch(e){p.aiPicked=true;await put(p)}
+  }}finally{aiBusy=false}
+}
+
+/* --- 3. asset details form, laid out like AIT's Asset Add (only when "Ask for asset details" is on) --- */
+let detCtx=null;
+/* VQ checklist: asset name -> {num, req}. Filled in when the VQ checklist is added. */
+const VQ={"Air Compressor - Screw": {"num": "1", "std": "Screw Compressor", "req": "Air compressor sufficient to support size of shop and capital equipment"}, "Air Compressor - Piston": {"num": "1", "std": "Screw Compressor", "req": "Air compressor sufficient to support size of shop and capital equipment"}, "Compressed Air - Refrigerator Dryer": {"num": "2", "std": "In-Line dryer", "req": "Refrigerant dryer for the air system after the compressor"}, "Compressed Air - Dryer": {"num": "2", "std": "In-Line dryer", "req": "Refrigerant dryer for the air system after the compressor"}, "Paint - Booth": {"num": "3", "std": "Pressurized Spray Booth", "req": "Spray Booth to achieve minimum 100 CFM airflow and capable of heating/bake cycle of 140 degrees with adequate fire suppression system. Sales volume of $300k per spray booth maximum. Lighting requirement: 1,000 Lumens"}, "Paint - Mix Room": {"num": "4", "std": "Ventilated Paint Mixing Room", "req": "Enclosed mixing room with scales, computer and mixing bank with adequate fire suppression system."}, "Paint - Mixing Bank": {"num": "4", "std": "Ventilated Paint Mixing Room", "req": "Enclosed mixing room with scales, computer and mixing bank with adequate fire suppression system."}, "Paint -Computer Mix System / Scale": {"num": "4", "std": "Ventilated Paint Mixing Room", "req": "Enclosed mixing room with scales, computer and mixing bank with adequate fire suppression system."}, "Paint - Gun Cleaner": {"num": "5", "std": "Paint gun cleaner", "req": "To clean refinish guns based on product used"}, "Paint - PPAR - Fresh Air System": {"num": "6", "std": "Fresh Air System", "req": "Fresh Air filtration system"}, "Compressed Air - Freash Air System": {"num": "6", "std": "Fresh Air System", "req": "Fresh Air filtration system"}, "Applaction Guns - Cavity Wax Gun w/Assy": {"num": "7", "std": "Petroleum Cavity Wax gun and assorted wands", "req": "For corrosion protection"}, "Welder - MIG 220 V": {"num": "8", "std": "MIG 220v Welder Gas (Steel)", "req": "MIG 220v welder (Steel) minimum of 180 amps"}, "Welder - MIG Pulse Welder": {"num": "9", "std": "MIG 220v Pulse Welder", "req": "Capable of pulse for silicon bronze MIG Brazing (min 200 amps)"}, "Welder - Resistance Welder": {"num": "10", "std": "Resistance Spot Welder", "req": "Inverter STRSW Welder with a minimum of 12,000 amps at tips, 1,250lbs tip pressure"}, "Frame - 3-D Measuring System": {"num": "11", "std": "Electronic 3D Measuring Equipment", "req": "Up to date 3D Measuring with pre and post print outs"}, "Frame Rack - Bench": {"num": "12", "std": "Frame Machine", "req": "Frame Machine with at least 3 pulling towers. Sales volume of $250k per frame machine maximum. The standard is 9000lbs lifting and 10 tons of pulling force (for a non-specialized center) Note Chief S21 only has a 6,500 lift capacity unless it’s a M m"}, "Frame Rack - Speed Rack": {"num": "12", "std": "Frame Machine", "req": "Frame Machine with at least 3 pulling towers. Sales volume of $250k per frame machine maximum. The standard is 9000lbs lifting and 10 tons of pulling force (for a non-specialized center) Note Chief S21 only has a 6,500 lift capacity unless it’s a M m"}, "Frame - Pulling Accessories": {"num": "13", "std": "Pulling Accessories", "req": "Assorted chains and clamps for pulling, specialty clamps/Evo, truck etc."}, "Frame - In-Floor Pulling Accessories": {"num": "13", "std": "Pulling Accessories", "req": "Assorted chains and clamps for pulling, specialty clamps/Evo, truck etc."}, "Welder - Plastic": {"num": "14", "std": "Plastic Welder", "req": "Nitrogen Plastic Welder for bumper repair"}, "Plastic Welder Kit - Hot Staples": {"num": "14", "std": "Plastic Welder", "req": "Nitrogen Plastic Welder for bumper repair"}, "Alignment - Computerized Machine": {"num": "15", "std": "Four Wheel Alignment", "req": "Sublet (SAI numbers on the printout) if a Four-Wheel alignment iis not in house"}, "Alignment - Rack": {"num": "15", "std": "Four Wheel Alignment", "req": "Sublet (SAI numbers on the printout) if a Four-Wheel alignment iis not in house"}, "Diagnostic Scanner": {"num": "16", "std": "Airbag System Reset tool", "req": "Airbag reset tool. Protech will coordinate to have new scanner at time of opening"}, "A/C - Dual - 1234-YF & R134a Refrigerant Recycling Unit": {"num": "17", "std": "Air Conditioning", "req": "AC Recovery and recharge EPA Compliance for R134/1234YF"}, "A/C - Single 1234-YF Refrigerant Recycling Unit": {"num": "17", "std": "Air Conditioning", "req": "AC Recovery and recharge EPA Compliance for R134/1234YF"}, "A/C - Single R-12 Refrigerant Recycling Unit": {"num": "17", "std": "Air Conditioning", "req": "AC Recovery and recharge EPA Compliance for R134/1234YF"}, "A/C - Single R-134a Refrigerant Recycling Unit": {"num": "17", "std": "Air Conditioning", "req": "AC Recovery and recharge EPA Compliance for R134/1234YF"}, "Lift - 2 Post": {"num": "18", "std": "2-Post Vehicle Lift", "req": "Electronic/Hydraulic vehicle Lift 9,000lbs minimum"}, "Press - Strut Compressor Tool": {"num": "19", "std": "Spring Compressor", "req": "Removal and installation of strut springs"}, "Battery - Charger": {"num": "20", "std": "12V Battery Charger / jump box", "req": "Charger/jump box and booster"}, "Battery - Jump Box": {"num": "20", "std": "12V Battery Charger / jump box", "req": "Charger/jump box and booster"}, "Welder - Aluminum": {"num": "21", "std": "Mig pulse welder for aluminum", "req": "Our OE standard Pulse MIG welder is 220v @200amps minimum (for pulse only)"}, "Welder - Aluminum Welding Station w/Tools": {"num": "21", "std": "Mig pulse welder for aluminum", "req": "Our OE standard Pulse MIG welder is 220v @200amps minimum (for pulse only)"}, "Aluminum - Dent Pulling System w/Tools": {"num": "22", "std": "Aluminum dent pulling station", "req": "Required only where OEM Certifications are present"}, "Aluminum - Dent Puller": {"num": "22", "std": "Aluminum dent pulling station", "req": "Required only where OEM Certifications are present"}, "Rivet Gun - SPR": {"num": "23", "std": "Self Piercing rivet gun", "req": "Required only where OEM Certifications are present"}, "Rivet Gun - Pneumatic": {"num": "24", "std": "Pneumatic rivet gun", "req": "Required only where OEM Certifications are present"}, "Aluminum - Dedicated Tool": {"num": "25", "std": "Dedicated tool box and tools", "req": "Required only where OEM Certifications are present"}, "Aluminum - Hand Tools": {"num": "25", "std": "Dedicated tool box and tools", "req": "Required only where OEM Certifications are present"}, "Aluminum - Wet Mix Vacuum System": {"num": "26", "std": "Wet-mix vacuum system", "req": "Required only where OEM Certifications are present"}, "Wash - Clarifier": {"num": "27", "std": "Drain Clarifier (aka Sand/grease trap)", "req": "Where required by local code / Caliber Standard"}, "Fire Suppression System": {"num": "28", "std": "Building Fire Sprinkler System", "req": "Where required by local code"}};
+const vqFor=name=>VQ[name]||null;
+const deptOf=name=>{const it=items('A').find(x=>x.n===name);return it?it.d||'':''};
+const recentLocs=()=>{try{return JSON.parse(pref.get('locs','[]'))}catch(e){return[]}};
+/* default location for each department (anything else: Shop Floor) */
+const DEPT_LOC={Body:'Shop Floor',Paint:'Shop Floor',Detail:'Shop Floor',Parts:'Part Department',Office:'Office',Facility:'Shop Floor',Mechanical:'Shop Floor'};
+const locFor=dept=>DEPT_LOC[dept]||'Shop Floor';
+const DEPTS=['Body','Paint','Detail','Parts','Office','Facility','Mechanical','Aluminum'];
+const EQUIP_LOCS=['Shop Floor','Part Department','Office','Break Room','Storage','Outside','Mechanical Room','IT Closet','Offsite'];
+const fld=(k,l,req,opts='')=>`<div class="fi"><label for="ad_${k}">${l}${req?' <b class="req">*</b>':''}</label><input class="f" id="ad_${k}" autocomplete="off" ${opts}></div>`;
+function openDet(a,mode,after){
+  const c=a.center||$('center').value,name=assetName(a),d0=getDet(c,a.sk,a.ser)||{};
+  /* older saves used description/notes/year */
+  const d={...d0,comments:d0.comments??[d0.description,d0.notes].filter(Boolean).join(' '),inService:d0.inService??d0.year??''};
+  detCtx={c,sk:a.sk,ser:a.ser,gts:a.gts,name,after,mode};
+  $('adT').textContent=name;
+  $('adSub').textContent=mode==='start'?'Fill in what you know now, or take the photos first. AI can fill in the rest from the photos when you tap Done.':mode==='end'?'Check the details for this asset, then save.':'Asset details';
+  const vq=vqFor(name),locs=[...new Set([...EQUIP_LOCS,...recentLocs()])];
+  $('adF').innerHTML=
+    fld('name','Asset Name',1)+
+    fld('dept','Department',1)+`<div class="chips" data-for="dept">${DEPTS.map(x=>`<button class="chip" data-v="${x}">${x}</button>`).join('')}</div>`+
+    fld('loc','Location',1)+
+    (locs.length?`<div class="chips" data-for="loc">${locs.map(l=>`<button class="chip" data-v="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:'')+
+    `<div class="two">${fld('make','Manufacturer',0,'placeholder="blank = N/A"')}${fld('model','Model',0,'placeholder="blank = N/A"')}</div>`+
+    `<div class="two">${fld('serial','Serial Number',0,'placeholder="blank = N/A"')}<div class="fi"><label>Condition</label><div class="row" id="adCond">${CONDS.map(x=>`<button class="tab" data-c="${x}" aria-pressed="${d.condition===x}">${x}</button>`).join('')}</div></div></div>`+
+    `<div class="two">${fld('qty','Quantity',0,'inputmode="numeric"')}<div>${fld('svc','Date Placed in Service',0,'placeholder="year or date \u00b7 blank = 20 yrs old"')}<div class="chips" data-yrs="1">${[2,4,6,8,10].map(n=>`<button class="chip" data-y="${n}">${n} yrs</button>`).join('')}</div></div></div>`+
+    (vq?`<div class="vq"><div class="vqh">VQ Compliant Requirement ${vq.num?`<b>${esc(vq.num)}</b>`:''} <span>${esc(vq.std)}</span></div><div class="vqq">Is it VQ compliant, based on the standard below?</div><div class="vqr">${esc(vq.req)}</div>
+      <div class="row" id="adVq">${['VQ Compliant','Not VQ Compliant','N/A'].map(x=>`<button class="tab" data-q="${x}" aria-pressed="${d.vq===x}">${x==='VQ Compliant'?'\u2713 ':x==='Not VQ Compliant'?'\u2717 ':''}${x}</button>`).join('')}</div>
+      <input class="f" id="ad_vqc" placeholder="VQ comment (goes to the VQ checklist)" autocomplete="off"></div>`:'')+
+    `<div class="fi"><label for="ad_com">Comments <button class="clr" id="adClr">\u2715 Clear</button></label><textarea class="f" id="ad_com" rows="3"></textarea></div>`;
+  const set=(id,v)=>{const el=$(id);if(el)el.value=v??''};
+  set('ad_name',d.name||name);set('ad_dept',d.dept||deptOf(name));set('ad_loc',d.loc||locFor($('ad_dept').value));set('ad_make',d.make);set('ad_model',d.model);set('ad_serial',d.serial);
+  $('ad_loc').dataset.auto=d.loc?'':$('ad_loc').value;markLoc();
+  set('ad_qty',d.qty||d.quantity||'1');set('ad_svc',d.inService);set('ad_vqc',d.vqComment);set('ad_com',d.comments);
+  $('adAi').hidden=!aiOn()||!on('aiFill');$('adPhotos').hidden=mode!=='start';$('adSt').textContent=d._ai?'\u2728 Filled in by AI \u2014 check against the photos.':'';
+  $('adet').hidden=false;$('adet').querySelector('.sb').scrollTop=0;
+  if(mode==='end'&&aiOn()&&on('aiFill')&&!d._ai&&!d._saved)aiFill();
+}
+function readDet(){const v=id=>($(id)?.value||'').trim(),pr=(box,a)=>{const b=$(box)?.querySelector('[aria-pressed=true]');return b?b.dataset[a]:''};
+  return{name:v('ad_name'),dept:v('ad_dept'),loc:v('ad_loc'),make:v('ad_make'),model:v('ad_model'),serial:v('ad_serial'),condition:pr('adCond','c'),qty:v('ad_qty'),inService:v('ad_svc'),
+    vq:pr('adVq','q'),vqComment:v('ad_vqc'),comments:v('ad_com')}}
+$('adF').addEventListener('click',e=>{
+  const c=e.target.closest('[data-c],[data-q]');if(c){e.preventDefault();const box=c.parentElement;box.classList.remove('aichg');box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===c&&x.getAttribute('aria-pressed')!=='true'));return}
+  const y=e.target.closest('[data-y]');if(y){e.preventDefault();$('ad_svc').value=String(new Date().getFullYear()-+y.dataset.y);return}
+  const ch=e.target.closest('[data-v]');if(ch){e.preventDefault();const f=ch.parentElement.dataset.for;$('ad_'+f).value=ch.dataset.v;if(f==='dept')onDept();markLoc();return}
+  if(e.target.closest('#adClr')){e.preventDefault();$('ad_com').value=''}});
+async function aiFill(){if(!detCtx)return;const x=detCtx;$('adSt').textContent='\u2728 AI is reading the photos\u2026';
+  try{const ps=metas().filter(p=>p.center===x.c&&p.sk===x.sk&&p.ser===x.ser).sort((a,b)=>a.ts-b.ts);const seen=new Set(),pick=[];
+    for(const m of ps){if(seen.has(m.label))continue;seen.add(m.label);pick.push(m)}for(const m of ps){if(pick.length>=8)break;if(!pick.includes(m))pick.push(m)}
+    if(!pick.length){$('adSt').textContent='Take a photo first, then AI can fill these in.';return}
+    $('adSt').textContent=`\u2728 AI is reading ${Math.min(pick.length,8)} photo${pick.length>1?'s':''}\u2026`;
+    const imgs=[];for(const m of pick.slice(0,8)){const p=await get(m.id);if(p)imgs.push(await shrink(p.data,1568,.9))}
+    const nm=$('ad_name').value.trim(),names=items('A').map(i=>i.n),vq=vqFor(nm);
+    const r=await aiCall(imgs,`These photos show one piece of body shop equipment${nm?`, listed as "${nm}"`:''}. ${nm?'':`First pick which asset type it is from this list (exact text):\n${names.join('\n')}\n`}Some photos may be sideways or upside down; read them anyway. Look closely at every data plate, serial-number sticker, barcode label, date code and warning label. Copy the serial number exactly, digit by digit, as printed next to SER/S/N/Serial (do not add or drop digits). For year, use the manufacture year from a date code or data plate (for example a sticker line starting with a 4-digit year such as "2022 28-39-32" means 2022); a tank "remove from service after year" warning is NOT the manufacture year. Return {${nm?'':'"name":"exact asset type from the list",'}"make":"manufacturer if readable, else empty","model":"","serial":"serial number if readable, else empty","year":"manufacture year from a date code or plate, else empty","condition":"one of ${CONDS.join(', ')}","comments":"1-3 sentences: what it is, what is visible, anything to check (missing plate, damage, dirty filters)"${vq?`,"vq":"VQ Compliant, Not VQ Compliant or empty if you can't tell, against this standard: ${vq.req.replace(/"/g,"'")}"`:''}}. Leave a field empty rather than guess.`,700);
+    if(detCtx!==x)return;const got=[];
+    if(!nm&&r.name&&names.includes(r.name)){$('ad_name').value=r.name;$('ad_name').classList.add('aichg');got.push('Asset Name');if(!$('ad_dept').value){$('ad_dept').value=deptOf(r.name);$('ad_dept').classList.add('aichg');const l=$('ad_loc');if(!l.value||l.value===l.dataset.auto){l.value=locFor(deptOf(r.name));l.dataset.auto=l.value;markLoc()}got.push('Department')}}
+    document.querySelectorAll('#adF .aichg').forEach(x=>x.classList.remove('aichg'));
+    const fill=(id,v,lab)=>{v=v==null?'':String(v).trim();if(!v)return;const el=$(id);if(el&&el.value.trim()!==v){el.value=v;el.classList.add('aichg');got.push(lab)}};
+    fill('ad_make',r.make,'Manufacturer');fill('ad_model',r.model,'Model');fill('ad_serial',r.serial,'Serial');fill('ad_svc',r.year,'Year');fill('ad_com',r.comments,'Comments');
+    if(r.condition){const was=$('adCond').querySelector('[aria-pressed=true]')?.dataset.c||'';const now=CONDS.find(c=>c.toLowerCase()===String(r.condition).toLowerCase());
+      if(now&&now!==was){$('adCond').querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===now));$('adCond').classList.add('aichg');got.push('Condition')}}
+    if(r.vq&&$('adVq')){const was=$('adVq').querySelector('[aria-pressed=true]')?.dataset.q||'';if(r.vq!==was){$('adVq').querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===r.vq));$('adVq').classList.add('aichg');got.push('VQ')}}
+    $('adSt').textContent=got.length?`\u2728 AI changed ${got.join(', ')} \u2014 highlighted in yellow. Check them against the photos.`:'\u2728 AI agrees with everything already filled in.';x.ai=true;
+  }catch(e){$('adSt').textContent='AI couldn\u2019t fill these in: '+e.message}}
+$('adAi').addEventListener('click',aiFill);
+function markLoc(){['loc','dept'].forEach(f=>{const v=$('ad_'+f)?.value;document.querySelectorAll(`#adF [data-for=${f}] .chip`).forEach(c=>c.classList.toggle('on',c.dataset.v===v))})}
+function onDept(){const l=$('ad_loc'),was=l.dataset.auto;$('ad_dept').classList.remove('bad');if(!l.value||l.value===was){l.value=locFor($('ad_dept').value.trim());l.dataset.auto=l.value}}
+$('adF').addEventListener('input',e=>{e.target.classList.remove('bad','aichg');markLoc();
+  if(e.target.id==='ad_dept'){onDept();markLoc()}});
+async function saveDet(){const x=detCtx;if(!x)return;const d=readDet();
+  const miss=[['ad_name',d.name],['ad_dept',d.dept],['ad_loc',d.loc]].filter(([,v])=>!v);
+  document.querySelectorAll('#adF .f').forEach(el=>el.classList.remove('bad'));
+  if(miss.length){miss.forEach(([id])=>$(id).classList.add('bad'));$(miss[0][0]).focus();toast('Asset Name, Department and Location are required');return}
+  ['make','model','serial'].forEach(k=>{if(!d[k])d[k]='N/A'});
+  d._saved=1;if(x.ai)d._ai=1;{const v=vqFor(d.name||x.name);if(v&&d.vq){d.vqNum=v.num;d.vqStd=v.std}}setDet(x.c,x.sk,x.ser,d);
+  pref.set('locs',JSON.stringify([d.loc,...recentLocs().filter(l=>l!==d.loc)].slice(0,6)));
+  /* photos already synced are sent again so their metadata carries the details */
+  for(const m of metas().filter(p=>p.center===x.c&&p.sk===x.sk&&p.ser===x.ser)){const p=await get(m.id);if(!p)continue;markChanged(p);if(x.sk==='A:free'&&p.cat==='A')p.label=d.name;await put(p)}
+  closeDetForm();toast('Asset details saved');updNet();sync()}
+function closeDetForm(){const x=detCtx;detCtx=null;$('adet').hidden=true;if(x&&x.after)x.after()}
+$('adSave').addEventListener('click',saveDet);
+$('adPhotos').addEventListener('click',()=>{const d=readDet();d._saved=0;setDet(detCtx.c,detCtx.sk,detCtx.ser,d);closeDetForm()});
+$('adX').addEventListener('click',closeDetForm);
+$('armDet').addEventListener('click',()=>{if(isAsset(armed))openDet(armed,'edit')});
+
+/* --- 4. metadata written into each JPEG (EXIF; Windows shows Title, Subject, Tags, Comments, camera maker/model) --- */
+function exifApp1(tags,sub){
+  /* IFD0 tags, plus an Exif sub-IFD (DateTimeOriginal = Windows "Date taken") */
+  const encT=t=>{if(t.u){const s=String(t.v).slice(0,2000),b=new Uint8Array((s.length+1)*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);b[i*2]=c&255;b[i*2+1]=c>>8}return{type:1,b}}
+    const s=String(t.v).replace(/[^\x20-\x7e\n]/g,'').slice(0,2000),b=new Uint8Array(s.length+1);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return{type:2,b}};
+  const e0=tags.filter(t=>t.v).map(t=>({id:t.id,...encT(t)})),e1=(sub||[]).filter(t=>t.v).map(t=>({id:t.id,...encT(t)}));
+  if(e1.length)e0.push({id:0x8769,type:4,ptr:1,b:new Uint8Array(4)});
+  e0.sort((a,b)=>a.id-b.id);e1.sort((a,b)=>a.id-b.id);
+  const L0=2+e0.length*12+4,L1=e1.length?2+e1.length*12+4:0,sub0=8+L0;let off=8+L0+L1;const data=[];
+  for(const e of [...e0,...e1]){if(!e.ptr&&e.b.length>4){e.off=off;data.push(e.b);off+=e.b.length;if(e.b.length&1){data.push(new Uint8Array(1));off++}}}
+  const tiff=new Uint8Array(off),dv=new DataView(tiff.buffer);tiff.set([0x49,0x49,0x2a,0,8,0,0,0]);
+  const writeIfd=(at,ents)=>{dv.setUint16(at,ents.length,true);ents.forEach((e,i)=>{const o=at+2+i*12;dv.setUint16(o,e.id,true);dv.setUint16(o+2,e.type,true);
+    if(e.ptr){dv.setUint32(o+4,1,true);dv.setUint32(o+8,sub0,true)}else{dv.setUint32(o+4,e.b.length,true);if(e.b.length>4)dv.setUint32(o+8,e.off,true);else tiff.set(e.b,o+8)}});dv.setUint32(at+2+ents.length*12,0,true)};
+  writeIfd(8,e0);if(e1.length)writeIfd(sub0,e1);
+  let q=8+L0+L1;data.forEach(b=>{tiff.set(b,q);q+=b.length});
+  const seg=new Uint8Array(10+tiff.length);seg.set([0xff,0xe1,(seg.length-2)>>8,(seg.length-2)&255,0x45,0x78,0x69,0x66,0,0]);seg.set(tiff,10);return seg;
+}
+/* XMP (read by Windows, Adobe and most photo apps): title, description, keywords, plus every AIT field */
+function xmpApp1(o){
+  const x=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const alt=v=>`<rdf:Alt><rdf:li xml:lang="x-default">${x(v)}</rdf:li></rdf:Alt>`;
+  const f=Object.entries(o.fields).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`<ait:${k}>${x(v)}</ait:${k}>`).join('');
+  const xml=`<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ait="https://camera.bigairnetworks.com/ns/ait/1.0/"><dc:title>${alt(o.title)}</dc:title><dc:description>${alt(o.desc)}</dc:description><dc:subject><rdf:Bag>${o.subject.map(s=>`<rdf:li>${x(s)}</rdf:li>`).join('')}</rdf:Bag></dc:subject>${f}</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
+  const head=new TextEncoder().encode('http://ns.adobe.com/xap/1.0/\0'),body=new TextEncoder().encode(xml).slice(0,65000);
+  const seg=new Uint8Array(4+head.length+body.length);seg.set([0xff,0xe1,(seg.length-2)>>8,(seg.length-2)&255]);seg.set(head,4);seg.set(body,4+head.length);return seg}
+const svcText=d=>d.inService||(d._saved?'blank (20 yrs old)':'');
+function detLines(d){return[d.name&&`Asset Name: ${d.name}`,d.dept&&`Department: ${d.dept}`,d.loc&&`Location: ${d.loc}`,d.make&&`Manufacturer: ${d.make}`,d.model&&`Model: ${d.model}`,d.serial&&`Serial Number: ${d.serial}`,
+  d.condition&&`Condition: ${d.condition}`,(d.qty||d.quantity)&&`Quantity: ${d.qty||d.quantity}`,svcText(d)&&`Date Placed in Service: ${svcText(d)}`,
+  d.vq&&`VQ${d.vqNum?' #'+d.vqNum:''}${d.vqStd?' '+d.vqStd:''}: ${d.vq}`,d.vqComment&&`VQ Comment: ${d.vqComment}`,(d.comments||d.description)&&`Comments: ${d.comments||d.description}`].filter(Boolean)}
+async function metaBlob(p){
+  const base=getBlob(p);
+  try{const buf=new Uint8Array(await base.arrayBuffer());if(buf[0]!==0xff||buf[1]!==0xd8)return base;
+    const d=getDet(p.center,p.sk,p.ser)||{},z=n=>String(n).padStart(2,'0'),t=new Date(p.ts);
+    const item=p.label||catN(p.cat),asset=p.sk&&p.sk.startsWith('A:')&&p.sk!=='A:free'?p.sk.slice(2):'';
+    const lines=[`Center: ${p.center}`,`Category: ${catN(p.cat)}`,`Item: ${item}`,asset&&asset!==item?`Asset: ${asset}`:'',`Photo ID: ${fname(p).split(' ')[0]}`,...detLines(d)].filter(Boolean);
+    /* Tags: every field as "Label: value" so the Windows Photos Info panel shows all of it */
+    const svc=svcText(d),q=d.qty||d.quantity,com=d.comments||d.description;
+    const kwList=['AIT',`Center: ${p.center}`,`Category: ${catN(p.cat)}`,`Item: ${item}`,asset&&asset!==item&&`Asset: ${asset}`,`Photo ID: ${fname(p).split(' ')[0]}`,
+      d.name&&`Asset Name: ${d.name}`,d.dept&&`Department: ${d.dept}`,d.loc&&`Location: ${d.loc}`,d.make&&`Manufacturer: ${d.make}`,d.model&&`Model: ${d.model}`,
+      d.serial&&`Serial Number: ${d.serial}`,d.condition&&`Condition: ${d.condition}`,q&&`Quantity: ${q}`,svc&&`Date Placed in Service: ${svc}`,
+      d.vq&&`VQ${d.vqNum?' #'+d.vqNum:''}${d.vqStd?' '+d.vqStd:''}: ${d.vq}`,d.vqComment&&`VQ Comment: ${d.vqComment}`,com&&`Comments: ${com}`].filter(Boolean).map(s=>String(s).replace(/;/g,','));
+    const kw=kwList.join(';');
+    const app1=exifApp1([{id:0x010e,v:d.comments||d.description||`${catN(p.cat)} - ${item}`},{id:0x010f,v:d.make},{id:0x0110,v:d.model},{id:0x0131,v:'AIT Camera '+VER.replace('camera ','')},
+      {id:0x0132,v:`${t.getFullYear()}:${z(t.getMonth()+1)}:${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`},
+      {id:0x9c9b,v:d.name||item,u:1},{id:0x9c9c,v:lines.join('\r\n'),u:1},{id:0x9c9e,v:kw,u:1},{id:0x9c9f,v:catN(p.cat),u:1}],
+      [{id:0x9003,v:`${t.getFullYear()}:${z(t.getMonth()+1)}:${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`}]);
+    const xmp=xmpApp1({title:d.name||item,desc:lines.join('\n'),subject:kwList,fields:{center:p.center,category:catN(p.cat),item,photoId:fname(p).split(' ')[0],...metaFields(p)}});
+    return new Blob([buf.subarray(0,2),app1,xmp,buf.subarray(2)],{type:'image/jpeg'});
+  }catch(e){return base}
+}
+const metaFields=p=>{const d=getDet(p.center,p.sk,p.ser)||{};return{assetName:d.name||'',department:d.dept||'',location:d.loc||'',manufacturer:d.make||'',model:d.model||'',serial:d.serial||'',condition:d.condition||'',
+  quantity:d.qty||d.quantity||'',inService:d.inService||d.year||'',vq:d.vq||'',vqNumber:d.vqNum||'',vqStandard:d.vqStd||'',vqComment:d.vqComment||'',comments:d.comments||d.description||''}};
+
+/* ---------- sheets ---------- */
+function open(id){$(id).classList.add('open')}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.sheet').classList.remove('open')));
+$('setBtn').addEventListener('click',()=>{updNet();odDraw();drawAiSet();open('set')});
+
+let filt='all',shown=[],scope='ctr';
+/* photo groups: every photo with the same photo ID (center + time of the group's first photo) */
+const gKey=p=>`${p.center}|${p.gts||p.ts}`;
+const gId=p=>fname(p).split(' ')[0].replace(/-\d+$/,'');
+const mainOf=(key,ps)=>{const id=pref.get('main.'+key,'');return ps.find(p=>p.id===id)||[...ps].sort((a,b)=>(a.seq||0)-(b.seq||0)||a.ts-b.ts)[0]};
+let openGrp='';
+function tile(p,opts={}){const src=p.thumb,d=new Date(p.ts);
+  return`<div class="ph" data-id="${esc(p.id)}" style="--c:var(--${p.cat})"><button class="op" aria-label="View photo">${src?`<img src="${src}" alt="" loading="lazy">`:'<span class="nf">Tap to view</span>'}</button><span class="tg">${p.cat}</span>${opts.star!==undefined?`<button class="mn${opts.star?' on':''}" aria-label="${opts.star?'Main photo':'Make this the main photo'}">${opts.star?'\u2605 Main':'\u2606'}</button>`:''}<span class="st">${p.synced?'Synced':'Waiting'}</span><button class="x" aria-label="Delete photo">\u2715</button><span class="cap">${p.label?esc(p.label)+'<br>':''}${esc(fname(p).split(' ')[0])} \u00b7 ${d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>`}
+function drawGal(){
+  const ctr=$('center').value,all=metas(),nc=all.filter(p=>p.center===ctr).length;
+  if(!ctr)scope='all';
+  $('scope').innerHTML=(ctr?`<button class="tab" data-s="ctr" aria-pressed="${scope==='ctr'}">Center ${esc(ctr)} \u00b7 ${nc}</button>`:'')+`<button class="tab" data-s="all" aria-pressed="${scope==='all'}">All centers \u00b7 ${all.length}</button>`;
+  const ps=scope==='ctr'?all.filter(p=>p.center===ctr):all;
+  $('tabs').innerHTML=[{k:'all',n:'All'},...CATS].map(c=>{const n=c.k==='all'?ps.length:ps.filter(p=>p.cat===c.k).length;return`<button class="tab" data-f="${c.k}" aria-pressed="${filt===c.k}">${c.n} ${n}</button>`}).join('');
+  const show=ps.filter(p=>filt==='all'||p.cat===filt);
+  const groups=new Map();show.forEach(p=>{const k=gKey(p);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});
+  if(openGrp&&!groups.has(openGrp))openGrp='';
+  delArm=false;
+  $('scope').hidden=$('tabs').hidden=!!openGrp;$('gBack').hidden=!openGrp;$('galT').textContent=openGrp?'Photo group':'Photos';
+  if(openGrp){
+    const g=groups.get(openGrp).sort((a,b)=>(a.seq||0)-(b.seq||0)||a.ts-b.ts),m=mainOf(openGrp,g);shown=g;
+    $('delShown').hidden=false;$('delShown').textContent=`Delete all ${g.length} in this group`;
+    $('grid').innerHTML=`<div class="gbar"><div><b>${esc(gId(m))}</b><br><small>${g.length} photo${g.length>1?'s':''} \u00b7 tap \u2606 to choose the main photo</small></div></div>`+g.map(p=>tile(p,{star:p.id===m.id})).join('');
+    return}
+  shown=show;
+  $('delShown').hidden=!show.length;$('delShown').textContent=`Delete all ${show.length} shown`;
+  const list=[...groups.entries()].map(([k,g])=>({k,g,m:mainOf(k,g),t:Math.max(...g.map(p=>p.ts))})).sort((a,b)=>b.t-a.t);
+  $('grid').innerHTML=list.length?list.map(({k,g,m})=>{const d=new Date(m.ts),syn=g.every(p=>p.synced),lab=m.label||(g.find(p=>p.label)||{}).label||catN(m.cat);
+    return`<div class="ph grp${g.length>1?' stack':''}" data-grp="${esc(k)}" style="--c:var(--${m.cat})"><button class="op" aria-label="Open photo group">${m.thumb?`<img src="${m.thumb}" alt="" loading="lazy">`:'<span class="nf">Tap to open</span>'}</button><span class="tg">${m.cat}</span><span class="st">${syn?'Synced':'Waiting'}</span>${g.length>1?`<span class="cnt">${g.length}</span>`:''}<span class="cap">${esc(lab)}<br>${esc(gId(m))} \u00b7 ${d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>`}).join('')
+    :(scope==='ctr'?`<div class="empty">No photos for center ${esc($('center').value)} yet.</div>`:'<div class="empty">No photos yet.</div>');
+}
+$('gBack').addEventListener('click',()=>{openGrp='';drawGal();$('gal').querySelector('.sb').scrollTop=0});
+$('galBtn').addEventListener('click',()=>{scope='ctr';filt='all';openGrp='';drawGal();open('gal')});
+$('scope').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){scope=b.dataset.s;openGrp='';drawGal()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;openGrp='';drawGal()}});
+
+let cur=null;
+$('grid').addEventListener('click',async e=>{
+  const gc=e.target.closest('.ph.grp');if(gc){openGrp=gc.dataset.grp;drawGal();$('gal').querySelector('.sb').scrollTop=0;return}
+  const b=e.target.closest('.ph');if(!b)return;const id=b.dataset.id;
+  if(e.target.closest('.mn')){pref.set('main.'+openGrp,id);toast('Main photo set');drawGal();return}
+  if(e.target.closest('.x')){const how=await askDelete([id]);if(!how)return;await delPhoto(id,how==='both');toast(how==='both'?'Deleted here and in OneDrive':'Deleted from this phone');drawGal();updNet();return}
+  if(!e.target.closest('.op'))return;
+  await showPhoto(id);open('det');
+});
+/* zoom: tap the photo, then pinch, drag, double-tap; ⟳ turns sideways photos upright */
+{const Z={s:1,x:0,y:0,r:0},img=$('zImg'),box=$('zoom');let t0=null,lastTap=0;
+  const apply=()=>{img.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s}) rotate(${Z.r}deg)`};
+  const reset=()=>{Z.s=1;Z.x=0;Z.y=0;apply()};
+  const clampPan=()=>{const W=box.clientWidth,H=box.clientHeight,mx=W*(Z.s-1)/2+40,my=H*(Z.s-1)/2+40;Z.x=Math.max(-mx,Math.min(mx,Z.x));Z.y=Math.max(-my,Math.min(my,Z.y))};
+  const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),mid=(a,b)=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2});
+  window.openZoom=src=>{img.src=src;Z.r=0;reset();box.hidden=false;$('zHint').textContent='Pinch or double-tap to zoom'};
+  $('zX').addEventListener('click',()=>{box.hidden=true;img.removeAttribute('src')});
+  $('zRot').addEventListener('click',()=>{Z.r=(Z.r+90)%360;reset()});
+  const zStart=e=>{const t=e.touches;
+    if(t.length===2)t0={d:dist(t[0],t[1]),m:mid(t[0],t[1]),s:Z.s,x:Z.x,y:Z.y};
+    else if(t.length===1){const now=Date.now();
+      if(now-lastTap<300){lastTap=0;if(Z.s>1)reset();else{const W=box.clientWidth,H=box.clientHeight;Z.s=2.5;Z.x=(W/2-t[0].clientX)*1.5;Z.y=(H/2-t[0].clientY)*1.5;clampPan();apply()}t0=null;return}
+      lastTap=now;t0={px:t[0].clientX,py:t[0].clientY,x:Z.x,y:Z.y}}};
+  box.addEventListener('touchstart',e=>{if(e.target.closest('button'))return;e.preventDefault();zStart(e)},{passive:false});
+  const zMove=e=>{const t=e.touches;if(!t0)return;
+    if(t.length===2&&t0.d){const m=mid(t[0],t[1]);Z.s=Math.max(1,Math.min(6,t0.s*dist(t[0],t[1])/t0.d));Z.x=t0.x+(m.x-t0.m.x);Z.y=t0.y+(m.y-t0.m.y);clampPan();apply();$('zHint').textContent=Math.round(Z.s*100)+'%'}
+    else if(t.length===1&&t0.px!=null&&Z.s>1){Z.x=t0.x+(t[0].clientX-t0.px);Z.y=t0.y+(t[0].clientY-t0.py);clampPan();apply()}};
+  box.addEventListener('touchmove',e=>{e.preventDefault();zMove(e)},{passive:false});
+  const zEnd=e=>{if(e.touches.length===0){if(Z.s<1.05)reset();t0=null}else if(e.touches.length===1){const t=e.touches[0];t0={px:t.clientX,py:t.clientY,x:Z.x,y:Z.y}}};
+  box.addEventListener('touchend',zEnd);
+  /* pinching the photo in the viewer opens the zoom and keeps following the same fingers */
+  const di=$('detImg');let fwd=false;
+  di.addEventListener('touchstart',e=>{if(e.touches.length===2&&cur){e.preventDefault();openZoom(cur.data||cur.thumb);fwd=true;zStart(e)}},{passive:false});
+  di.addEventListener('touchmove',e=>{if(fwd){e.preventDefault();e.stopImmediatePropagation();zMove(e)}},{passive:false});
+  di.addEventListener('touchend',e=>{if(fwd){e.stopImmediatePropagation();zEnd(e);if(!e.touches.length)fwd=false}});
+  di.addEventListener('wheel',e=>{if(e.ctrlKey&&cur){e.preventDefault();openZoom(cur.data||cur.thumb)}},{passive:false});
+  $('detZoom').addEventListener('click',()=>{if(cur)openZoom(cur.data||cur.thumb)});
+  box.addEventListener('wheel',e=>{e.preventDefault();Z.s=Math.max(1,Math.min(6,Z.s*(e.deltaY<0?1.15:1/1.15)));if(Z.s===1){Z.x=0;Z.y=0}clampPan();apply()},{passive:false});
+  box.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;if(Z.s>1)reset();else{Z.s=2.5;Z.x=(box.clientWidth/2-e.clientX)*1.5;Z.y=(box.clientHeight/2-e.clientY)*1.5;clampPan();apply()}});
+  addEventListener('keydown',e=>{if(!box.hidden&&e.key==='Escape')$('zX').click()});
+  $('detImg').addEventListener('click',()=>{if(cur)openZoom(cur.data||cur.thumb)});
+}
+/* photo viewer: swipe left/right (or the arrows) to move through the photos in the group */
+async function showPhoto(id){
+  const p=await get(id);if(!p)return;cur=p;
+  $('detImg').src=cur.data||cur.thumb||'';$('delOne').textContent='Delete';delOneArm=false;$('detT').textContent=catN(cur.cat);
+  {const d=getDet(cur.center,cur.sk,cur.ser);$('detInfo').innerHTML=esc(`${fname(cur)} \u00b7 ${cur.synced?'Synced':'Not synced yet'}`)+(d?'<br>'+detLines(d).map(esc).join('<br>'):'')}
+  $('detEdit').hidden=!(detOn()&&cur.sk&&cur.sk.startsWith('A:'));
+  const i=shown.findIndex(x=>x.id===id),n=shown.length;
+  $('detNav').hidden=n<2||i<0;$('detPos').textContent=i>=0?`${i+1} of ${n}`:'';
+  $('detPrev').disabled=i<=0;$('detNext').disabled=i<0||i>=n-1;
+}
+function stepPhoto(dir){if(!cur)return;const i=shown.findIndex(x=>x.id===cur.id),j=i+dir;if(i<0||j<0||j>=shown.length)return;
+  const img=$('detImg');img.style.transition='transform .15s,opacity .15s';img.style.transform=`translateX(${-dir*40}px)`;img.style.opacity='.3';
+  setTimeout(async()=>{await showPhoto(shown[j].id);img.style.transition='none';img.style.transform=`translateX(${dir*40}px)`;requestAnimationFrame(()=>{img.style.transition='transform .15s,opacity .15s';img.style.transform='';img.style.opacity=''})},150)}
+$('detPrev').addEventListener('click',()=>stepPhoto(-1));
+$('detNext').addEventListener('click',()=>stepPhoto(1));
+{let sx=0,sy=0,st=0;const box=$('detImg');
+  box.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+  box.addEventListener('touchmove',e=>{const t=e.touches[0],dx=t.clientX-sx;if(Math.abs(dx)>Math.abs(t.clientY-sy))box.style.transform=`translateX(${dx*.6}px)`},{passive:true});
+  box.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;box.style.transform='';
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3&&Date.now()-st<800){e.preventDefault();stepPhoto(dx<0?1:-1)}},{passive:false});
+  addEventListener('keydown',e=>{if(!$('det').classList.contains('open'))return;if(e.key==='ArrowRight')stepPhoto(1);if(e.key==='ArrowLeft')stepPhoto(-1)})}
+$('detEdit').addEventListener('click',()=>{if(!cur)return;const d=getDet(cur.center,cur.sk,cur.ser)||{},nm=cur.sk==='A:free'?(d.name||(cur.cat==='A'?cur.label:'')):cur.sk.slice(2);
+  const a={cat:'A',asset:nm,label:nm,sk:cur.sk,ser:cur.ser,gts:cur.gts,center:cur.center,free:cur.sk==='A:free'};closeDet();$('gal').classList.remove('open');openDet(a,'edit')});
+function closeDet(){$('det').classList.remove('open');$('detImg').removeAttribute('src');cur=null}
+$('det').querySelector('[data-close]').addEventListener('click',()=>{$('detImg').removeAttribute('src');cur=null});
+false&&document.addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b||!cur)return;markChanged(cur);if(cur.cat!==b.dataset.r)cur.label='';cur.cat=b.dataset.r;await put(cur);closeDet();drawGal();updNet();sync()});
+let delOneArm=false,delArm=false;
+$('delShown').addEventListener('click',async()=>{const ids=shown.map(p=>p.id),how=await askDelete(ids);if(!how)return;
+  for(const id of ids)await delPhoto(id,how==='both',false);sync();toast(`Deleted ${ids.length} photos ${how==='both'?'here and in OneDrive':'from this phone'}`);drawGal();updNet()});
+$('delOne').addEventListener('click',async()=>{if(!cur)return;const how=await askDelete([cur.id]);if(!how)return;
+  const i=shown.findIndex(x=>x.id===cur.id);await delPhoto(cur.id,how==='both');toast(how==='both'?'Deleted here and in OneDrive':'Deleted from this phone');drawGal();updNet();
+  const nx=shown[Math.min(i,shown.length-1)];if(openGrp&&nx&&i>=0)await showPhoto(nx.id);else closeDet()});
+
+async function shareFiles(ps){
+  if(!ps.length){toast('Nothing to share');return}
+  const files=[];for(const p of ps)files.push(new File([await metaBlob(p)],fname(p),{type:'image/jpeg'}));
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return}}catch(e){if(e.name==='AbortError')return}
+  try{for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()}}catch(e){toast('Saving isn\u2019t allowed here')}
+}
+$('shareOne').addEventListener('click',()=>cur&&shareFiles([cur]));
+$('shareAll').addEventListener('click',async()=>{const ps=[];for(const m of metas().filter(p=>!p.synced)){const p=await get(m.id);if(p)ps.push(p)}shareFiles(ps)});
+$('odDup').addEventListener('click',async()=>{if(!odOn()){toast('Sign in to OneDrive first');return}if(!navigator.onLine){toast('No connection');return}
+  const t=await odAccess();if(!t)return;toast('Checking OneDrive\u2026');
+  /* duplicates = files with the same photo ID and number as a photo in the app, but an older name */
+  const byDir={};for(const m of metas().filter(p=>p.synced)){const p=await get(m.id);if(!p)continue;const d=odDirOf(p).join('/');(byDir[d]=byDir[d]||[]).push(p)}
+  const dupes=[];for(const [dir,ps] of Object.entries(byDir)){const files=await odList(t,dir);
+    for(const p of ps){const pre=fname(p).split(' ')[0]+' ',keep=fname(p);files.forEach(f=>{if(f.name.startsWith(pre)&&f.name!==keep&&f.id!==p.odId)dupes.push(f)})}}
+  if(!dupes.length){toast('No duplicates found in OneDrive');return}
+  const ok=await confirmYes(`Remove ${dupes.length} duplicate${dupes.length>1?'s':''} from OneDrive?`,`These are older copies of photos still in the app (same photo ID and number, older name), for example \u201c${dupes[0].name}\u201d. They go to the OneDrive recycle bin.`,'Remove duplicates from OneDrive');
+  if(!ok)return;let n=0;for(const f of dupes){const r=await fetch(`${GR}/items/${f.id}`,{method:'DELETE',headers:{Authorization:'Bearer '+t}});if(r.ok||r.status===404)n++}
+  toast(`Removed ${n} duplicate${n>1?'s':''} from OneDrive`)});
+$('reMeta').addEventListener('click',async()=>{const ms=metas().filter(p=>p.synced);for(const m of ms){const p=await get(m.id);if(p){markChanged(p);await put(p)}}
+  toast(`Re-sending ${ms.length} photos with the latest metadata`);updNet();sync()});
+$('clearSynced').addEventListener('click',async()=>{const ps=metas().filter(p=>p.synced);for(const p of ps)await del(p.id);toast(`Removed ${ps.length} synced photos`);updNet()});
+
+/* ---------- offline shell when hosted on your own site ---------- */
+try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}catch(e){}
+try{navigator.storage?.persist?.()}catch(e){}
+
+addEventListener('unhandledrejection',e=>toast('Problem: '+(e.reason?.message||e.reason||'unknown')));
+addEventListener('error',e=>toast('Problem: '+e.message));
+/* size the app to the area actually visible, so nothing sits below the fold */
+function fit(){const vv=window.visualViewport,hgt=Math.round(vv?vv.height:innerHeight);document.documentElement.style.setProperty('--h',hgt+'px');scrollTo(0,0)}
+fit();addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+/* no zooming: block pinch and double-tap zoom (iPhone ignores the viewport setting on its own).
+   A quick second tap on a button still counts as a tap, so rapid shooting works. */
+for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<350&&!e.target.closest('input,textarea')){e.preventDefault();e.target.closest('button')?.click()}lastTap=n},{passive:false});
+addEventListener('resize',()=>{if(window.visualViewport&&visualViewport.scale>1.01)document.activeElement?.blur?.()});
+startCam();
+loadIdx().then(()=>{updNet();drawArm();return odReturn()}).then(migrate).then(()=>{updNet();sync()});
+}
+</script>
+</body>
+</html>
