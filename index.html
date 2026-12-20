@@ -182,6 +182,15 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pkl .chev{font-size:16px;margin-left:4px}
 #pkl .gh.sub.done .n{background:#fff;color:#111}
 #pkl .ab{font-size:11px;font-weight:700;background:var(--A);color:#fff;border-radius:999px;padding:2px 8px}
+#armQuit{position:absolute;z-index:6;top:10px;right:calc(10px + env(safe-area-inset-right));width:48px;height:48px;border-radius:50%;background:#000c;border:2px solid #ffffff55;color:#fff;font-size:22px;font-weight:700;display:grid;place-items:center;padding:0}
+#armQuit[hidden]{display:none}
+#quitAsk{position:absolute;inset:0;z-index:9;background:#000c;display:grid;place-items:center;padding:16px}
+#quitAsk[hidden]{display:none}
+#quitAsk .box{width:min(400px,100%);background:var(--bg);border:3px solid #ff453a;border-radius:16px;padding:16px}
+#quitAsk h3{margin:0 0 6px;font-size:18px}#quitAsk p{margin:0 0 10px;color:var(--mut)}
+#quitAsk button{width:100%;min-height:50px;border-radius:12px;font-weight:700;margin-top:8px;font-size:16px}
+#quitAsk .dis{background:#ff3b30;color:#fff}#quitAsk .kp{background:#0a84ff;color:#fff}#quitAsk .no{background:#ffffff14;color:var(--ink)}
+@media (orientation:landscape){#armQuit{top:12px;right:calc(14px + env(safe-area-inset-right))}#arm{padding-top:70px!important}}
 #adLeave{position:absolute;inset:0;z-index:9;background:#000c;display:grid;place-items:center;padding:16px}
 #adLeave[hidden]{display:none}
 #adLeave .box{width:min(400px,100%);background:var(--bg);border:3px solid #ffd60a;border-radius:16px;padding:16px}
@@ -241,6 +250,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <div id="view">
     <video id="vid" playsinline muted autoplay></video>
     <button id="pend" hidden></button>
+    <button id="armQuit" hidden aria-label="Exit without saving">✕</button>
+    <div id="quitAsk" hidden role="alertdialog" aria-label="Exit"><div class="box"><h3 id="qaT">Exit this item?</h3><p id="qaP"></p><button class="dis" id="qaDis">Discard photos and exit</button><button class="kp" id="qaKeep">Keep photos and exit</button><button class="no" id="qaNo">Stay here</button></div></div>
     <div id="arm" hidden>
       <div id="subs"></div>
       <div id="shootW"><button type="button" class="att" id="attBtn" aria-label="Attach photos from the photo library" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button><button id="shoot"><span class="bd" id="armK"></span><span class="lb"><span id="armL"></span><small id="armN"></small></span><span class="attph" id="attPh" hidden></span><span class="shb" id="camBtn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></span></button></div>
@@ -440,7 +451,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v128';
+const VER='camera v129';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -527,7 +538,7 @@ const LIST_TITLE={C:'Center photos',H:'Hero shots',L:'Licensing & permits',A:'As
 let armed=null; /* {cat,label}: what the big bar photographs. label '' = regular photos, no item */
 const items=k=>(LISTS[k]||[]).map(x=>Array.isArray(x)?{n:x[0],d:x[1]||''}:typeof x==='string'?{n:x,d:''}:x);
 function setFocus(){$('app').classList.toggle('focus',!$('pk').hidden||!!armed)}
-function drawArm(){setFocus();
+function drawArm(){setFocus();if(armed&&!armed.t0)armed.t0=Date.now()-1;$('armQuit').hidden=!armed;
   document.querySelectorAll('.cat').forEach(b=>{const m=!!armed&&armed.cat===b.dataset.k;b.classList.toggle('on',m);b.classList.toggle('lock',m&&!!LISTS[b.dataset.k]&&!!armed.has)});
   const el=$('arm');if(!armed){el.hidden=true;return}
   const k=armed.cat,ctr=$('center').value;el.hidden=false;el.style.setProperty('--c',`var(--${k})`);
@@ -682,7 +693,7 @@ async function aiToItem(n,toSer,toGts){const a=armed;if(!a)return;
   const gts=toGts||a.gts,nser=toSer||Math.max(0,...metas().filter(p=>p.center===c&&p.sk===nsk).map(p=>p.ser))+1;
   if(toGts)for(const m of ms){const p=await get(m.id);if(p&&p.gts!==toGts){p.gts=toGts;await put(p)}}
   ms.forEach(m=>aiHold[m.id]=Infinity);
-  arm(k,n,'',nsk,nser,gts);
+  arm(k,n,'',nsk,nser,gts);if(armed)armed.t0=a.t0||armed.t0;
   try{for(const m of ms){const p=await get(m.id);if(!p)continue;markChanged(p);p.label=n;p.sk=nsk;p.ser=nser;await put(p)}}
   finally{ms.forEach(m=>delete aiHold[m.id]);drawCounts();drawArm();updNet();sync()}
   toast(detOn()&&k==='A'?`${n} \u2014 add more photos, then \ud83d\udcdd Details`:`${n} \u2014 add more photos, then \u2713 Done`)}
@@ -745,6 +756,20 @@ $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(arme
 /* no photos yet: leave without a Done */
 $('armBack').addEventListener('click',()=>{const k=armed?.cat;disarm();if(k&&LISTS[k])openPk(k)});
 $('armX').addEventListener('click',()=>finishItem());
+/* ✕ at the top of the camera page: leave without keeping anything. No photos yet: just leave. Photos taken here: discard them or keep them. */
+const visitIds=()=>{const a=armed;if(!a)return[];const c=$('center').value;return metas().filter(p=>p.center===c&&p.ts>=a.t0&&(a.sk?(p.sk===a.sk&&p.ser===a.ser):(p.cat===a.cat&&p.label===a.label))).map(p=>p.id)};
+const quitTo=k=>{disarm();$('pkq').value='';if(k&&LISTS[k])openPk(k)};
+$('armQuit').addEventListener('click',()=>{if(!armed)return;if(queue.length){toast('Saving photos\u2026 one second');return}
+  const ids=visitIds(),k=armed.cat;if(!ids.length){quitTo(k);return}
+  $('qaT').textContent='Exit without saving?';$('qaP').textContent=`You took ${ids.length} photo${ids.length>1?'s':''} on this page.`;$('qaDis').textContent=`Discard ${ids.length} photo${ids.length>1?'s':''} and exit`;$('quitAsk').hidden=false});
+$('qaNo').addEventListener('click',()=>{$('quitAsk').hidden=true});
+$('qaKeep').addEventListener('click',()=>{$('quitAsk').hidden=true;finishItem()});
+$('qaDis').addEventListener('click',async()=>{$('quitAsk').hidden=true;const ids=visitIds(),k=armed?.cat;if(!ids.length){quitTo(k);return}
+  const ps=[];for(const id of ids){const p=await get(id);if(p)ps.push(p)}
+  const inOd=ps.some(p=>p.odId||p.odDone||p.odPath||(p.synced&&odOn()));
+  let how='local';if(inOd){how=await askDelete(ids);if(!how)return}
+  for(const id of ids)await delPhoto(id,inOd?how==='both':true,false);aiRevGen++;
+  toast(`Discarded ${ids.length} photo${ids.length>1?'s':''}`);quitTo(k);updNet();sync()});
 function finishItem(){if(armed&&armed.aiName&&armed.has){aiReview(true);return}const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
   if(a&&a.sk&&!a.aiName)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
   const back=()=>{if(k&&LISTS[k])openPk(k)};
