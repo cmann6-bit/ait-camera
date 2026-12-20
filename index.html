@@ -38,6 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #aiConf .acRow{display:flex;gap:12px;align-items:center;margin-bottom:12px}
 #aiConf #acThumbs{display:flex;gap:6px;overflow-x:auto;flex:none;max-width:60%}
 #aiConf #acThumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#222}
+#aiConf #acMore{display:none!important}
 #aiConf .more{width:100%;min-height:48px;border-radius:12px;background:#ffffff14;border:2px dashed var(--ac);font-weight:700;margin:2px 0 10px;font-size:16px}
 #aiConf .busy{padding:10px 0 12px;color:var(--mut)}
 #aiConf .acRow b{font-size:15px;color:var(--mut)}
@@ -203,7 +204,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <button class="as" id="acDone" hidden>✓ Done</button><button class="more" id="acMore">📷 Add another photo</button>
       <input class="f" id="acQ" placeholder="Not right? Search the asset list" autocomplete="off" enterkeyhint="search">
       <div id="acList" class="asug"></div>
-      <button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
+      <button class="no" id="acCancel" style="margin-bottom:8px">✕ Cancel — discard these photos</button><button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
     <div id="ask" hidden role="dialog" aria-label="Also save to Assets"><div class="box"><div style="display:flex;align-items:center;gap:8px"><h3 id="askT" style="flex:1">Already photographed</h3><button class="ib" id="askX" aria-label="Cancel">✕</button></div><p id="askItem"></p><div id="askList"></div><button class="no" id="askNo">No — Licensing only</button></div></div>
     <div id="flash"></div>
     <div id="toast"></div>
@@ -366,7 +367,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v97';
+const VER='camera v98';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -583,17 +584,19 @@ function aiListDraw(k){const q=$('acQ').value.trim().toLowerCase(),qw=q.split(/[
 $('acQ').addEventListener('input',()=>{if(armed)aiListDraw(armed.cat)});
 /* With details: move the photos to the chosen asset and open it (same photo ID); more photos + Details finish it */
 async function aiToItem(n){const a=armed;if(!a)return;aiRevGen++;$('aiConf').hidden=true;
-  const c=$('center').value,gts=a.gts,ms=aiSetOf(a),nsk=skOf('A',n,'')||('A:'+n),nser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===nsk).map(p=>p.ser))+1;
+  const k=a.cat,c=$('center').value,gts=a.gts,ms=aiSetOf(a),nsk=skOf(k,n,'')||(k+':'+n),nser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===nsk).map(p=>p.ser))+1;
   ms.forEach(m=>aiHold[m.id]=Infinity);
-  arm('A',n,'',nsk,nser,gts);
+  arm(k,n,'',nsk,nser,gts);
   try{for(const m of ms){const p=await get(m.id);if(!p)continue;markChanged(p);p.label=n;p.sk=nsk;p.ser=nser;await put(p)}}
   finally{ms.forEach(m=>delete aiHold[m.id]);drawCounts();drawArm();updNet();sync()}
-  toast(`${n} \u2014 add more photos, then \ud83d\udcdd Details`)}
-function aiChoose(n){const a=armed;if(!a)return;if(a.detFlow){aiToItem(n);return}a.chosen=n;a.label=n;aiRevGen++;$('acQ').value='';aiShow(a.cat,aiSetOf(a),[n]);$('aiConf').querySelector('.box').scrollTop=0;toast('Picked '+n+' \u2014 add more photos or tap Done')}
+  toast(detOn()&&k==='A'?`${n} \u2014 add more photos, then \ud83d\udcdd Details`:`${n} \u2014 add more photos, then \u2713 Done`)}
+function aiChoose(n){const a=armed;if(!a)return;{aiToItem(n);return}a.chosen=n;a.label=n;aiRevGen++;$('acQ').value='';aiShow(a.cat,aiSetOf(a),[n]);$('aiConf').querySelector('.box').scrollTop=0;toast('Picked '+n+' \u2014 add more photos or tap Done')}
 $('acPicks').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b)aiChoose(b.dataset.pk)});
 $('acList').addEventListener('click',e=>{const b=e.target.closest('[data-an]');if(b)aiChoose(b.dataset.an)});
 $('acDone').addEventListener('click',()=>{if(armed&&armed.chosen)aiFile(armed.chosen)});
 $('acKeep').addEventListener('click',()=>aiFile(''));
+$('acCancel').addEventListener('click',async()=>{const a=armed;if(!a)return;aiRevGen++;$('aiConf').hidden=true;const k=a.cat,ms=aiSetOf(a);
+  disarm();for(const m of ms)await delPhoto(m.id,true,false);drawCounts();updNet();if(LISTS[k])openPk(k);toast(ms.length?`Discarded ${ms.length} photo${ms.length>1?'s':''}`:'Cancelled')});
 /* add another photo: back to the camera bar; the page comes back after the photo */
 $('acMore').addEventListener('click',()=>{if(!armed)return;aiRevGen++;$('aiConf').hidden=true;
   if(!camOn()){armed.flow=true;openAttach()}else if(armed.quick&&live){$('aiConf').hidden=false;snap(armed.cat)}else if(!live)shoot(armed.cat);else toast('Take another photo')});
