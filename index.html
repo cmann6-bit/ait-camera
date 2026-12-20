@@ -152,6 +152,12 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pkl .chev{font-size:16px;margin-left:4px}
 #pkl .gh.sub.done .n{background:#fff;color:#111}
 #pkl .ab{font-size:11px;font-weight:700;background:var(--A);color:#fff;border-radius:999px;padding:2px 8px}
+#adLeave{position:absolute;inset:0;z-index:9;background:#000c;display:grid;place-items:center;padding:16px}
+#adLeave[hidden]{display:none}
+#adLeave .box{width:min(400px,100%);background:var(--bg);border:3px solid #ffd60a;border-radius:16px;padding:16px}
+#adLeave h3{margin:0 0 6px;font-size:18px}#adLeave p{margin:0 0 10px;color:var(--mut)}
+#adLeave button{width:100%;min-height:50px;border-radius:12px;font-weight:700;margin-top:8px;font-size:16px}
+#adLeave .go{background:#0a84ff;color:#fff}#adLeave .ex{background:#ff3b30;color:#fff}#adLeave .no{background:#ffffff14;color:var(--ink)}
 #syn{position:absolute;inset:0;z-index:7;background:#000c;display:grid;place-items:center;padding:16px}
 #syn[hidden]{display:none}
 #syn .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid #ff3b30;border-radius:16px;padding:16px}
@@ -339,6 +345,7 @@ textarea.f{resize:vertical;font:inherit}
     <div class="row"><button class="btn" id="shareOne">Save / share</button><button class="btn bad" id="delOne">Delete</button></div></div>
 </div>
 <div id="adet" hidden role="dialog" aria-label="Asset details">
+  <div id="adLeave" hidden role="alertdialog" aria-label="Unsaved changes"><div class="box"><h3>You have unsaved changes</h3><p>Save them before leaving, or exit and lose them?</p><button class="go" id="alSave">💾 Save changes</button><button class="ex" id="alExit">Exit without saving</button><button class="no" id="alKeep">Keep editing</button></div></div>
   <div class="sh"><h2 id="adT" style="font-size:17px">Asset</h2><button class="ib" id="adX" aria-label="Close">✕</button></div>
   <div class="sb"><div class="note" id="adSub" style="margin:0 0 6px"></div>
     <button class="btn" id="adAi" style="width:100%;background:#6d4ad8">✨ Fill in with AI from the photos</button><div class="note" id="adSt"></div>
@@ -394,7 +401,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v118';
+const VER='camera v119';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1160,7 +1167,7 @@ function openDet(a,mode,after){
   $('ad_loc').dataset.auto=d.loc?'':$('ad_loc').value;markLoc();
   set('ad_qty',d.qty||d.quantity||'1');set('ad_svc',d.inService);set('ad_vqc',d.vqComment);set('ad_com',d.comments);
   $('adAi').hidden=!aiOn()||!on('aiFill');$('adPhotos').hidden=mode!=='start';$('adSt').textContent=d._ai?'\u2728 Filled in by AI \u2014 check against the photos.':'';
-  $('adet').hidden=false;$('adet').querySelector('.sb').scrollTop=0;
+  $('adet').hidden=false;$('adet').querySelector('.sb').scrollTop=0;detSnap=JSON.stringify(readDet());
   if(mode==='end'&&aiOn()&&on('aiFill')&&!d._ai&&!d._saved)aiFill();
 }
 function readDet(){const v=id=>($(id)?.value||'').trim(),pr=(box,a)=>{const b=$(box)?.querySelector('[aria-pressed=true]');return b?b.dataset[a]:''};
@@ -1243,7 +1250,13 @@ async function saveDet(){const x=detCtx;if(!x)return;const d=readDet();
 function closeDetForm(){const x=detCtx;detCtx=null;$('adet').hidden=true;if(x&&x.after)x.after()}
 $('adSave').addEventListener('click',saveDet);
 $('adPhotos').addEventListener('click',()=>{const d=readDet();d._saved=0;setDet(detCtx.c,detCtx.sk,detCtx.ser,d);closeDetForm()});
-$('adX').addEventListener('click',closeDetForm);
+/* closing with unsaved changes asks first: Save changes, Exit without saving, or Keep editing */
+let detSnap='';
+const detDirty=()=>!!detCtx&&JSON.stringify(readDet())!==detSnap;
+$('adX').addEventListener('click',()=>{if(!detDirty()){closeDetForm();return}$('adLeave').hidden=false});
+$('alSave').addEventListener('click',()=>{$('adLeave').hidden=true;saveDet()});
+$('alExit').addEventListener('click',()=>{$('adLeave').hidden=true;closeDetForm()});
+$('alKeep').addEventListener('click',()=>{$('adLeave').hidden=true});
 /* opening Details runs AI by itself when there are photos it hasn't read yet */
 $('armDet').addEventListener('click',()=>{if(!isAsset(armed))return;openDet(armed,'edit');
   if(!(aiOn()&&on('aiFill')&&detCtx))return;const x=detCtx,n=metas().filter(p=>p.center===x.c&&p.sk===x.sk&&p.ser===x.ser).length;
