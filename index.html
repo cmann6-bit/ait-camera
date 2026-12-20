@@ -26,6 +26,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #adSug{margin:6px 0 0;max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#14171c;border:3px solid #0a84ff;border-radius:12px;box-shadow:0 0 0 3px #0a84ff33}
 #ad_name{scroll-margin-top:8px}
 #adSug[hidden]{display:none}
+#adAlt{margin:8px 0 0;border:3px solid #ffd60a;border-radius:12px;background:#1d1a0c;overflow:hidden}
+#adAlt[hidden]{display:none}
+#adAlt .h{padding:10px 12px;font-weight:700;font-size:14px;color:#ffe066}
+#adAlt button{display:block;width:100%;text-align:left;padding:12px 14px;border-top:1px solid #ffd60a44;background:none;color:var(--ink);font-size:16px;font-weight:600}
+#adAlt button small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+#adAlt .keep{color:var(--mut);font-weight:500}
 #adSug button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
 #adSug button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 #adSug .more{padding:10px 14px;color:var(--mut);font-size:13px}
@@ -433,7 +439,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v126';
+const VER='camera v127';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1255,10 +1261,12 @@ async function aiFill(){if(!detCtx)return;const x=detCtx;pref.set('aiN.'+x.c+'|'
     $('adSt').textContent=`\u2728 AI is reading ${Math.min(pick.length,8)} photo${pick.length>1?'s':''}\u2026`;
     const imgs=[];for(const m of pick.slice(0,8)){const p=await get(m.id);if(p)imgs.push(await shrink(p.data,1568,.9))}
     const nm=$('ad_name').value.trim(),names=items('A').map(i=>i.n),vq=vqFor(nm);
-    const r=await aiCall(imgs,`These photos show one piece of body shop equipment${nm?`, listed as "${nm}"`:''}. ${nm?'':`First pick which asset type it is from this list (exact text):\n${names.join('\n')}\n`}Some photos may be sideways or upside down; read them anyway. Look closely at every data plate, serial-number sticker, barcode label, date code and warning label. Copy the serial number exactly, digit by digit, as printed next to SER/S/N/Serial (do not add or drop digits). For year, use the manufacture year from a date code or data plate (for example a sticker line starting with a 4-digit year such as "2022 28-39-32" means 2022); a tank "remove from service after year" warning is NOT the manufacture year. Return {${nm?'':'"name":"exact asset type from the list",'}"make":"manufacturer if readable, else empty","model":"","serial":"serial number if readable, else empty","year":"manufacture year from a date code or plate, else empty","condition":"one of ${CONDS.join(', ')}","comments":"1-3 sentences: what it is, what is visible, anything to check (missing plate, damage, dirty filters)"${vq?`,"vq":"VQ Compliant, Not VQ Compliant or empty if you can't tell, against this standard: ${vq.req.replace(/"/g,"'")}"`:''}}. Leave a field empty rather than guess.`,700);
+    const r=await aiCall(imgs,`These photos show one piece of body shop equipment${nm?`, listed as "${nm}"`:''}. ${nm?`Check that the photos really show a "${nm}". If they clearly show something else, give the 3 closest asset types from this list (exact text):\n${names.join('\n')}\n`:`First pick which asset type it is from this list (exact text):\n${names.join('\n')}\n`}Some photos may be sideways or upside down; read them anyway. Look closely at every data plate, serial-number sticker, barcode label, date code and warning label. Copy the serial number exactly, digit by digit, as printed next to SER/S/N/Serial (do not add or drop digits). For year, use the manufacture year from a date code or data plate (for example a sticker line starting with a 4-digit year such as "2022 28-39-32" means 2022); a tank "remove from service after year" warning is NOT the manufacture year. Return {${nm?'"nameOk":true or false (false only if the photos clearly show a different kind of equipment),"names":["up to 3 exact asset types from the list if nameOk is false, else empty"],':'"name":"exact asset type from the list",'}"make":"manufacturer if readable, else empty","model":"","serial":"serial number if readable, else empty","year":"manufacture year from a date code or plate, else empty","condition":"one of ${CONDS.join(', ')}","comments":"1-3 sentences: what it is, what is visible, anything to check (missing plate, damage, dirty filters)"${vq?`,"vq":"VQ Compliant, Not VQ Compliant or empty if you can't tell, against this standard: ${vq.req.replace(/"/g,"'")}"`:''}}. Leave a field empty rather than guess.`,700);
     if(detCtx!==x)return;const got=[];
     if(!nm&&r.name&&names.includes(r.name)){$('ad_name').value=r.name;$('ad_name').classList.add('aichg');got.push('Asset Name');if(!$('ad_dept').value){$('ad_dept').value=deptOf(r.name);$('ad_dept').classList.add('aichg');const l=$('ad_loc');if(!l.value||l.value===l.dataset.auto){l.value=locFor(deptOf(r.name));l.dataset.auto=l.value;markLoc()}got.push('Department')}}
     document.querySelectorAll('#adF .aichg').forEach(x=>x.classList.remove('aichg'));
+    /* AI thinks the Asset Name is wrong: show its picks next to the name; tap one to use it */
+    {const alts=nm&&r.nameOk===false&&Array.isArray(r.names)?r.names.filter(n=>names.includes(n)&&n!==nm).slice(0,3):[];aiNameAlts(alts,nm)}
     const fill=(id,v,lab)=>{v=v==null?'':String(v).trim();if(!v)return;const el=$(id);if(el&&el.value.trim()!==v){el.value=v;el.classList.add('aichg');got.push(lab)}};
     fill('ad_make',r.make,'Manufacturer');fill('ad_model',r.model,'Model');fill('ad_serial',r.serial,'Serial');fill('ad_svc',r.year,'Year');fill('ad_com',r.comments,'Comments');
     if(r.condition){const was=$('adCond').querySelector('[aria-pressed=true]')?.dataset.c||'';const now=CONDS.find(c=>c.toLowerCase()===String(r.condition).toLowerCase());
@@ -1282,6 +1290,10 @@ function adSugTop(){const inp=$('ad_name'),el=$('adSug');if(!inp||!el||el.hidden
     const vh=(window.visualViewport?visualViewport.height:innerHeight),top=inp.getBoundingClientRect().bottom+6-(window.visualViewport?visualViewport.offsetTop:0);el.style.maxHeight=Math.max(160,vh-top-10)+'px'};
   go();setTimeout(go,350)}
 window.visualViewport?.addEventListener('resize',()=>{if(document.activeElement?.id==='ad_name')adSugTop()});
+function aiNameAlts(alts,nm){let el=$('adAlt');if(!el){el=document.createElement('div');el.id='adAlt';$('adSug').after(el)}
+  if(!alts.length){el.hidden=true;el.innerHTML='';return}
+  el.innerHTML=`<div class="h">\u2728 AI doesn\u2019t think this is a \u201c${esc(nm)}\u201d. Tap the right one:</div>`+alts.map(n=>`<button type="button" data-alt="${esc(n)}">${esc(n)}<small>${esc(deptOf(n)||'')}</small></button>`).join('')+`<button type="button" class="keep" data-alt="">Keep \u201c${esc(nm)}\u201d</button>`;el.hidden=false}
+document.addEventListener('click',e=>{const b=e.target.closest?.('#adAlt [data-alt]');if(!b)return;const n=b.dataset.alt;$('adAlt').hidden=true;if(n){adPickName(n);$('ad_name').classList.add('aichg');toast('Asset Name changed to '+n)}});
 function adPickName(n){const inp=$('ad_name');inp.value=n;inp.classList.remove('bad','aichg');$('adSug').hidden=true;
   const dp=deptOf(n);if(dp){$('ad_dept').value=dp;const l=$('ad_loc');if(!l.value||l.value===l.dataset.auto){l.value=locFor(dp);l.dataset.auto=l.value}}
   const d=readDet();$('adVqBox').innerHTML=vqHtml(vqFor(n),d);if($('ad_vqc'))$('ad_vqc').value=d.vqComment||'';$('adT').textContent=n;markLoc()}
