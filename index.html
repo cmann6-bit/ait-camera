@@ -64,7 +64,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .ib{min-width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:14px;font-weight:600;padding:0 10px;background:#ffffff12}
 #view{position:relative;overflow:hidden;background:#000}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut);font-size:15px}
 #arm{position:absolute;left:8px;right:8px;bottom:10px;z-index:1;display:flex;align-items:stretch;gap:8px}
 #arm[hidden]{display:none}
 #shoot{flex:1;display:flex;align-items:center;gap:10px;background:#000d;border:3px solid var(--c);border-radius:999px;padding:6px 6px 6px 8px;min-height:68px;text-align:left;font-weight:700;font-size:15px;transition:transform .06s}
@@ -171,11 +170,6 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cat i:empty{display:none}
 .cat[data-k=W]{order:1}.cat[data-k=T]{order:2}.cat[data-k=H]{order:3}.cat[data-k=L]{order:4}.cat[data-k=C]{order:5}.cat[data-k=A]{order:6}
 @media (orientation:landscape){#pad{--s:min(76px,calc((100vh - 110px)/3));grid-template-columns:repeat(2,var(--s));align-content:center}.cat[data-k=W]{order:1}.cat[data-k=A]{order:2}.cat[data-k=T]{order:3}.cat[data-k=C]{order:4}.cat[data-k=H]{order:5}.cat[data-k=L]{order:6}}
-#msg[hidden]{display:none}
-#msg .mode{display:flex;gap:6px;justify-content:center;margin:14px 0 10px;flex-wrap:wrap}
-#msg .mode button{height:44px;padding:0 14px;border-radius:999px;background:#ffffff14;color:var(--ink);font-weight:600;font-size:14px}
-#msg .mode button[aria-pressed=true]{background:var(--ink);color:#000}
-#msg p{margin:0;max-width:34em}
 @media (max-width:480px),(max-height:420px){.cat small{bottom:5px;font-size:9px}#pad{gap:8px}}
 </style>
 <div id="app">
@@ -187,7 +181,6 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   </div>
   <div id="view">
     <video id="vid" playsinline muted autoplay></video>
-    <div id="msg">Starting camera…</div>
     <button id="pend" hidden></button>
     <div id="arm" hidden>
       <div id="subs"></div>
@@ -213,7 +206,6 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <div id="pad"></div>
 </div>
 <input type="file" id="pick" accept="image/*" capture="environment" hidden><input type="file" id="attIn" accept="image/*" multiple hidden>
-<input type="file" id="pickMany" accept="image/*" multiple hidden>
 
 <style>
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column}
@@ -369,7 +361,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v89';
+const VER='camera v90';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -418,10 +410,9 @@ async function startCam(){
     if(!navigator.mediaDevices?.getUserMedia)throw 0;
     const old=$('vid').srcObject;if(old)old.getTracks().forEach(t=>t.stop());
     const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:camFace()},width:{ideal:3840},height:{ideal:2160}}});
-    $('vid').srcObject=s;$('vid').classList.toggle('mirror',camFace()==='user');await $('vid').play().catch(()=>{});live=true;$('msg').hidden=true;
+    $('vid').srcObject=s;$('vid').classList.toggle('mirror',camFace()==='user');await $('vid').play().catch(()=>{});live=true;
   }catch(e){
-    live=false;$('msg').hidden=false;
-    drawMode();
+    live=false;
   }
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live&&!$('vid').srcObject?.active)startCam()});
@@ -434,12 +425,6 @@ const toData=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>
 function toBlob(d){const [m,b]=d.split(','),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:(m.match(/:(.*?);/)||[,'image/jpeg'])[1]})}
 const getBlob=p=>p.data?toBlob(p.data):p.blob;
 async function migrate(){const ids=legacy;legacy=[];for(const id of ids){try{const p=await get(id);if(!p||p.data||!p.blob)continue;p.data=await toData(p.blob);p.thumb=p.thumb||p.data;delete p.blob;await put(p)}catch(e){}}}
-let mode=pref.get('mode','cam');
-function drawMode(){
-  $('msg').innerHTML=`<div><p><b style="color:var(--ink)">Live camera isn\u2019t available in this page.</b></p>
-  <div class="mode"><button data-m="cam" aria-pressed="${mode==='cam'}">One at a time</button><button data-m="lib" aria-pressed="${mode==='lib'}">Many at once</button></div>
-  <p>${mode==='cam'?'Tap a letter to open the camera. Each photo is filed under that letter.':'Take your photos in the iPhone Camera app first. Then tap a letter, choose Photo Library, select as many as you want, and they\u2019re all filed under that letter.'}</p></div>`}
-$('msg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;pref.set('mode',mode);drawMode()});
 async function toImg(f){try{const bmp=await createImageBitmap(f);const i=scaleImg(bmp,bmp.width,bmp.height);bmp.close?.();return i}catch(err){const d=await toData(f);return{data:d,thumb:d}}}
 
 /* ---------- photo lists (from the user's spreadsheets) ---------- */
@@ -616,7 +601,7 @@ const queue=[];let pumping=false;
 function shoot(k){
   if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return}
   if(live)snap(k);
-  else{pendingCat=k;const inp=$(mode==='lib'?'pickMany':'pick');inp.value='';inp.click()}
+  else{pendingCat=k;const inp=$('pick');inp.value='';inp.click()}
 }
 function snap(k){
   const v=$('vid');if(!v.videoWidth){toast('Camera is still starting');return}
@@ -670,12 +655,6 @@ $('pad').addEventListener('click',e=>{
 $('pick').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f||!pendingCat)return;
   const k=pendingCat;pendingCat=null;await saveA(k,await toImg(f));toast(catN(k)+' photo saved');buzz();drawCounts();drawArm();updNet();sync();
-});
-$('pickMany').addEventListener('change',async e=>{
-  const fs=[...e.target.files];if(!fs.length||!pendingCat)return;
-  const k=pendingCat,n=catN(k);pendingCat=null;
-  for(let i=0;i<fs.length;i++){toast(`Adding ${n} photos\u2026 ${i+1} of ${fs.length}`);await saveA(k,await toImg(fs[i]),fs[i].lastModified||Date.now())}
-  toast(`Added ${fs.length} ${n} photo${fs.length>1?'s':''}`);buzz();drawCounts();drawArm();updNet();sync();
 });
 
 /* ---------- waiting-to-sync notice ---------- */
@@ -887,8 +866,7 @@ $('camPick').addEventListener('click',e=>{const b=e.target.closest('[data-f]');i
 function drawSrc(){if(camOn()&&attOn())pref.set('srcCam','0');
   document.querySelectorAll('#camPick [data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===camFace()));$('camPickBox').hidden=!camOn();$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
   $('camBtn').hidden=!camOn();$('attBtn').hidden=!attOn();$('attPh').hidden=!attOn();$('attBtn').style.right=camOn()?'70px':'9px';
-  if(!camOn()){const s=$('vid').srcObject;if(s)s.getTracks().forEach(t=>t.stop());$('vid').srcObject=null;live=false;
-    $('msg').hidden=true}
+  if(!camOn()){const s=$('vid').srcObject;if(s)s.getTracks().forEach(t=>t.stop());$('vid').srcObject=null;live=false}
   else if(!live)startCam()}
 ['srcCam','srcAtt'].forEach(k=>$(k).addEventListener('change',e=>{
   /* one or the other: turning one on turns the other off, and turning one off turns the other on */
