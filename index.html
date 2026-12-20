@@ -389,7 +389,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v107';
+const VER='camera v108';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1263,7 +1263,7 @@ function open(id){$(id).classList.add('open')}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.sheet').classList.remove('open')));
 $('setBtn').addEventListener('click',()=>{updNet();odDraw();drawAiSet();open('set')});
 
-let filt='all',shown=[],scope='ctr',gSort='new';
+let filt='all',shown=[],scope='ctr',gNew=true,gName=false;
 /* photo groups: every photo with the same photo ID (center + time of the group's first photo) */
 const gKey=p=>`${p.center}|${p.gts||p.ts}`;
 const gId=p=>fname(p).split(' ')[0].replace(/-\d+$/,'');
@@ -1281,8 +1281,8 @@ function drawGal(){
   const groups=new Map();show.forEach(p=>{const k=gKey(p);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});
   if(openGrp&&!groups.has(openGrp))openGrp='';
   delArm=false;
-  $('scope').hidden=$('tabs').hidden=$('sortT').hidden=!!openGrp;$('grid').classList.toggle('names',!openGrp&&gSort==='name');
-  $('sortT').innerHTML=`<button class="tab" data-o="new" aria-pressed="${gSort==='new'}">\ud83d\udd52 Newest first</button><button class="tab" data-o="name" aria-pressed="${gSort==='name'}">\ud83d\udd24 By name</button>`;$('gBack').hidden=!openGrp;$('galT').textContent=openGrp?'Photo group':'Photos';
+  $('scope').hidden=$('tabs').hidden=$('sortT').hidden=!!openGrp;$('grid').classList.toggle('names',!openGrp&&gName);
+  $('sortT').innerHTML=`<button class="tab" data-o="new" aria-pressed="${gNew}">\ud83d\udd52 Newest first</button><button class="tab" data-o="name" aria-pressed="${gName}">\ud83d\udd24 By name</button>`;$('gBack').hidden=!openGrp;$('galT').textContent=openGrp?'Photo group':'Photos';
   if(openGrp){
     const g=groups.get(openGrp).sort((a,b)=>(a.seq||0)-(b.seq||0)||a.ts-b.ts),m=mainOf(openGrp,g);shown=g;
     $('delShown').hidden=false;$('delShown').textContent=`Delete all ${g.length} in this group`;$('addMore').hidden=false;
@@ -1293,18 +1293,19 @@ function drawGal(){
   /* newest first = the order the groups were first entered (photo ID time), newest on top */
   const labOf=(g,m)=>m.label||(g.find(p=>p.label)||{}).label||catN(m.cat);
   const list=[...groups.entries()].map(([k,g])=>{const m=mainOf(k,g);return{k,g,m,t:Math.min(...g.map(p=>p.gts||p.ts)),n:labOf(g,m)}})
-    .sort(gSort==='name'?(a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true,sensitivity:'base'})||b.t-a.t:(a,b)=>b.t-a.t);
-  if(gSort==='name'&&list.length){$('grid').innerHTML=list.map(({k,g,m,t,n})=>{const syn=g.every(p=>p.synced);
+    .sort(!gNew?(a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true,sensitivity:'base'})||b.t-a.t:(a,b)=>b.t-a.t);
+  if(gName&&list.length){$('grid').innerHTML=list.map(({k,g,m,t,n})=>{const syn=g.every(p=>p.synced);
     return`<button class="nr" data-grp="${esc(k)}" style="--c:var(--${m.cat})">${m.thumb?`<img src="${m.thumb}" alt="" loading="lazy">`:'<span class="ni"></span>'}<span><b>${esc(n)}</b><small><span class="tg2">${m.cat}</span>${esc(gId(m))} \u00b7 ${new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${syn?'':' \u00b7 Waiting'}</small></span><span class="nc">${g.length}</span></button>`}).join('');return}
   $('grid').innerHTML=list.length?list.map(({k,g,m})=>{const d=new Date(m.ts),syn=g.every(p=>p.synced),lab=m.label||(g.find(p=>p.label)||{}).label||catN(m.cat);
     return`<div class="ph grp${g.length>1?' stack':''}" data-grp="${esc(k)}" style="--c:var(--${m.cat})"><button class="op" aria-label="Open photo group">${m.thumb?`<img src="${m.thumb}" alt="" loading="lazy">`:'<span class="nf">Tap to open</span>'}</button><span class="tg">${m.cat}</span><span class="st">${syn?'Synced':'Waiting'}</span>${g.length>1?`<span class="cnt">${g.length}</span>`:''}<span class="cap">${esc(lab)}<br>${esc(gId(m))} \u00b7 ${d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>`}).join('')
     :(scope==='ctr'?`<div class="empty">No photos for center ${esc($('center').value)} yet.</div>`:'<div class="empty">No photos yet.</div>');
 }
 $('gBack').addEventListener('click',()=>{openGrp='';drawGal();$('gal').querySelector('.sb').scrollTop=0});
-$('galBtn').addEventListener('click',()=>{scope='ctr';filt='all';openGrp='';gSort=pref.get('gSort','new');drawGal();open('gal')});
+$('galBtn').addEventListener('click',()=>{scope='ctr';filt='all';openGrp='';gNew=pref.get('gNew','1')==='1';gName=pref.get('gName','0')==='1';drawGal();open('gal')});
 $('scope').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){scope=b.dataset.s;openGrp='';drawGal()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;openGrp='';drawGal()}});
-$('sortT').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){gSort=b.dataset.o;pref.set('gSort',gSort);drawGal();$('gal').querySelector('.sb').scrollTop=0}});
+$('sortT').addEventListener('click',e=>{const b=e.target.closest('[data-o]');/* two switches: Newest first = order by when entered (off = A\u2013Z); By name = list of names with small photos (off = photo grid) */
+  if(b){if(b.dataset.o==='new')gNew=!gNew;else gName=!gName;pref.set('gNew',gNew?'1':'0');pref.set('gName',gName?'1':'0');drawGal();$('gal').querySelector('.sb').scrollTop=0}});
 
 let cur=null;
 $('grid').addEventListener('click',async e=>{
