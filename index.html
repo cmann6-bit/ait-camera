@@ -336,7 +336,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v76';
+const VER='camera v77';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -481,14 +481,16 @@ function drawPk(){
   $('pkl').innerHTML=html||'<div class="empty">Nothing matches. Tap \u201cQuick photos\u201d to shoot without picking.</div>';
 }
 function arm(k,label,asset,sk,ser,gts){armed={cat:k,label,asset:asset||'',sk:sk||'',ser:ser||0,gts:gts||0};$('pk').hidden=true;$('app').classList.remove('typing');drawArm();
+  /* camera off: go straight to the iPhone picker (Photo Library / Take Photo / Choose File), then back to the list */
+  if(!camOn()){armed.flow=true;openAttach();return}
   toast(asset?`Saving to Licensing + Assets: ${asset}`:label?`Tap the bar to photograph ${label}`:`Tap the bar to take ${catN(k)} photos`);
   if(!live)shoot(k)}
 function disarm(){armed=null;$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');drawArm()}
 $('pkFree').addEventListener('click',()=>arm($('pk').dataset.k,''));
-$('pkFreeA').addEventListener('click',()=>{arm($('pk').dataset.k,'');openAttach()});
+$('pkFreeA').addEventListener('click',()=>{arm($('pk').dataset.k,'');armed.flow=true;openAttach()});
 /* Take photos with details: photos first, then the asset form (AI can work out which asset it is) */
 function startDet(att){const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
-  arm('A','','','A:free',ser);armed.free=true;drawArm();if(att)openAttach();else toast('Take the photos, then tap \ud83d\udcdd Details')}
+  arm('A','','','A:free',ser);armed.free=true;drawArm();if(att){armed.flow=true;openAttach()}else toast('Take the photos, then tap \ud83d\udcdd Details')}
 $('pkDet').addEventListener('click',()=>startDet(false));
 $('pkDetA').addEventListener('click',()=>startDet(true));
 const gA={},openG=new Set();let gACtr='',focusG='';
@@ -529,11 +531,12 @@ $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(arme
 /* Done: the set is complete; back to the full list (W and T go back to the main screen) */
 /* no photos yet: leave without a Done */
 $('armBack').addEventListener('click',()=>{const k=armed?.cat;disarm();if(k&&LISTS[k])openPk(k)});
-$('armX').addEventListener('click',()=>{const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
+$('armX').addEventListener('click',()=>finishItem());
+function finishItem(){const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
   if(a&&a.sk)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
   const back=()=>{if(k&&LISTS[k])openPk(k)};
   /* only Done leaves the item; the details page always returns to the camera bar */
-  back()});
+  back()}
 
 /* ---------- taking photos: grab the frame now, finish saving in the background, one at a time ---------- */
 const queue=[];let pumping=false;
@@ -800,7 +803,7 @@ function camOn(){return pref.get('srcCam','1')==='1'}function attOn(){return pre
 function drawSrc(){$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
   $('camBtn').hidden=!camOn();$('attBtn').hidden=!attOn();$('attPh').hidden=!attOn();$('attBtn').style.right=camOn()?'70px':'9px';
   if(!camOn()){const s=$('vid').srcObject;if(s)s.getTracks().forEach(t=>t.stop());$('vid').srcObject=null;live=false;
-    $('msg').innerHTML='<div><p><b style="color:var(--ink)">Camera is turned off in Settings.</b></p><p>Pick an item, then tap \ud83d\udcce to attach photos from your photo library.</p></div>';$('msg').hidden=false}
+    $('msg').hidden=true}
   else if(!live)startCam()}
 ['srcCam','srcAtt'].forEach(k=>$(k).addEventListener('change',e=>{
   const other=k==='srcCam'?'srcAtt':'srcCam';
@@ -813,9 +816,17 @@ async function attachFiles(files){
     const sp=await save(a.cat,img,ts,a.label,a.sk,a.ser,armed.gts);if(aiNeedsPick(sp))aiQ.push(sp.id);
     if(a.asset)await save('A',img,ts+1,a.asset,a.sk,a.ser,armed.gts);n++;await new Promise(r=>setTimeout(r,5))}catch(e){toast('Phone storage is full \u2014 sync or remove photos');break}}
   if(n){toast(`${n} photo${n>1?'s':''} attached`);buzz()}
-  drawCounts();drawArm();updNet();aiWork().then(()=>sync())}
+  drawCounts();drawArm();updNet();aiWork().then(()=>sync());
+  if(n&&armed&&armed.flow){const done=()=>{const t=titleOf(a.cat,a.label,a.asset);finishItem();setTimeout(()=>toast(`${n} photo${n>1?'s':''} added to ${t}`),60)};
+    /* asset details on: fill them in first; saving finishes the item, closing without saving stays on the bar */
+    if(detOn()&&isAsset(armed)&&armed.sk&&!(getDet($('center').value,armed.sk,armed.ser)||{})._saved)openDet(armed,'edit',()=>{if(armed&&(getDet($('center').value,armed.sk,armed.ser)||{})._saved)done()});
+    else done()}}
 $('attIn').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';attachFiles(fs)});
-function openAttach(){if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return}$('attIn').click()}
+let attOpening=false;
+function openAttach(){if(attOpening)return;if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return}
+  attOpening=true;setTimeout(()=>attOpening=false,300);const i=$('attIn');i.value='';i.click()}
+/* picker closed without photos: in the picker flow, go back to the list */
+$('attIn').addEventListener('cancel',()=>{attOpening=false;if(armed&&armed.flow&&!armed.has){const k=armed.cat;disarm();if(LISTS[k])openPk(k)}});
 
 /* --- settings --- */
 function drawAiSet(){
