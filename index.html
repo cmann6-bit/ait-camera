@@ -308,7 +308,7 @@ textarea.f{resize:vertical;font:inherit}
     <h3 style="margin:4px 0 0;font-size:16px">Photo sources</h3>
     <label class="sw"><input type="checkbox" id="srcCam"> 📷 Camera: take photos with the live camera</label>
     <label class="sw"><input type="checkbox" id="srcAtt"> 📎 Attach: add photos from the photo library</label>
-    <div class="note">At least one has to be on. Both buttons show on the camera bar when both are on.</div>
+    <div class="note">Use one or the other. Turning one on turns the other off.</div>
     <h3 style="margin:22px 0 0;font-size:16px">OneDrive</h3>
     <label for="odfolder">OneDrive folder</label>
     <input class="f" id="odfolder" placeholder="AIT Photos" autocomplete="off">
@@ -346,7 +346,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v81';
+const VER='camera v82';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -810,15 +810,15 @@ const CONDS=['New','Excellent','Good','Fair','Poor','Not working'];
 
 /* --- photo sources: camera and/or attach (at least one on) --- */
 function camOn(){return pref.get('srcCam','1')==='1'}function attOn(){return pref.get('srcAtt','0')==='1'}
-function drawSrc(){$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
+function drawSrc(){if(camOn()&&attOn())pref.set('srcCam','0');$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
   $('camBtn').hidden=!camOn();$('attBtn').hidden=!attOn();$('attPh').hidden=!attOn();$('attBtn').style.right=camOn()?'70px':'9px';
   if(!camOn()){const s=$('vid').srcObject;if(s)s.getTracks().forEach(t=>t.stop());$('vid').srcObject=null;live=false;
     $('msg').hidden=true}
   else if(!live)startCam()}
 ['srcCam','srcAtt'].forEach(k=>$(k).addEventListener('change',e=>{
+  /* one or the other: turning one on turns the other off, and turning one off turns the other on */
   const other=k==='srcCam'?'srcAtt':'srcCam';
-  if(!e.target.checked&&!$(other).checked){e.target.checked=true;toast('Camera or Attach has to stay on');return}
-  pref.set(k,e.target.checked?'1':'0');drawSrc();drawArm();updDetBtn()}));
+  pref.set(k,e.target.checked?'1':'0');pref.set(other,e.target.checked?'0':'1');drawSrc();drawArm();updDetBtn()}));
 /* attach: chosen photos are filed exactly like camera photos (same item, photo ID and numbering) */
 async function attachFiles(files){
   if(!armed||!files.length)return;const a={...armed};let n=0;toast(`Adding ${files.length} photo${files.length>1?'s':''}\u2026`);
