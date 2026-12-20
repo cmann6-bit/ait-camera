@@ -85,14 +85,14 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #armL,#armN{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #shoot .lb small#armN{display:-webkit-box}
 #armN.tip{-webkit-line-clamp:3;color:#fff;opacity:.92}
-#shoot .sh{flex:none;width:54px;height:54px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 3px #fff6 inset}
-#shoot .sh svg{width:28px;height:28px}
+#shoot .shb{flex:none;width:54px;height:54px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 3px #fff6 inset}
+#shoot .shb svg{width:28px;height:28px}
 #shootW{position:relative;flex:1 1 100%;display:flex}
 #shootW #shoot{flex:1}
 #shoot .attph{flex:none;width:54px;height:54px}
 #attBtn{position:absolute;z-index:2;right:70px;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;background:#000;border:2px solid var(--c);display:grid;place-items:center;color:#fff;padding:0}
 #attBtn svg{width:26px;height:26px}
-#attBtn[hidden],#shoot .attph[hidden],#shoot .sh[hidden]{display:none}
+#attBtn[hidden],#shoot .attph[hidden],#shoot .shb[hidden]{display:none}
 #arm{flex-wrap:wrap}
 #shoot{flex:1 1 100%!important}
 #armNext,#armX,#armDet{flex:1 1 0!important;min-height:50px}
@@ -104,15 +104,18 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #subs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
 /* landscape: the camera page sits in a side panel on the right like the item list, so the camera view stays clear on the left */
 @media (orientation:landscape){
-  #arm{left:auto;top:0;bottom:0;right:0;width:min(460px,46%);flex-direction:column;flex-wrap:nowrap;justify-content:flex-end;gap:10px;
+  #arm{left:auto;top:0;bottom:0;right:0;width:min(540px,52%);flex-direction:column;flex-wrap:nowrap;justify-content:flex-end;gap:10px;
     padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 14px;background:#0b0d10f2;border-left:3px solid var(--c);overflow-y:auto}
   #arm>*{flex:none!important;width:100%}
   #subs{margin-bottom:auto}
   #shootW{flex:none!important}
-  #shoot{border-radius:20px;min-height:84px;padding:10px}
-  #shoot .lb{font-size:17px}#shoot .lb small{font-size:14px}
-  #shoot .sh{width:68px!important;height:68px!important;min-width:68px;aspect-ratio:1;border-radius:50%}
-  #shoot .sh svg{width:32px;height:32px}
+  /* the whole card takes the photo: full title and instructions on top, a small round camera in the corner */
+  #shoot{display:grid;grid-template-columns:auto 1fr auto;align-items:start;column-gap:10px;border-radius:20px;min-height:96px;padding:12px}
+  #shoot .bd{margin-top:2px}
+  #shoot .lb{font-size:19px;line-height:1.25}#shoot .lb small{font-size:16px;line-height:1.3;margin-top:4px}
+  #armL,#armN,#armN.tip{-webkit-line-clamp:unset!important;display:block!important}
+  #shoot .shb{align-self:end;width:46px;height:46px;padding:0}
+  #shoot .shb svg{width:24px;height:24px}
   #armNext,#armX,#armDet,#armBack{min-height:54px;width:100%}
 }
 #subs:empty{display:none}
@@ -226,7 +229,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <button id="pend" hidden></button>
     <div id="arm" hidden>
       <div id="subs"></div>
-      <div id="shootW"><button type="button" class="att" id="attBtn" aria-label="Attach photos from the photo library" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button><button id="shoot"><span class="bd" id="armK"></span><span class="lb"><span id="armL"></span><small id="armN"></small></span><span class="attph" id="attPh" hidden></span><span class="sh" id="camBtn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></span></button></div>
+      <div id="shootW"><button type="button" class="att" id="attBtn" aria-label="Attach photos from the photo library" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button><button id="shoot"><span class="bd" id="armK"></span><span class="lb"><span id="armL"></span><small id="armN"></small></span><span class="attph" id="attPh" hidden></span><span class="shb" id="camBtn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></span></button></div>
       <button id="armNext" hidden>Next ›</button><button id="armDet" hidden>📝 Details</button><button id="armBack" hidden>‹ Back</button><button id="armX" aria-label="Done with this item">✓ Done</button>
     </div>
     <div id="pk" hidden role="dialog" aria-label="Pick what to photograph">
@@ -415,7 +418,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v122';
+const VER='camera v123';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
