@@ -19,6 +19,10 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#adVq [data-q="VQ Compliant"][aria-pressed="true"]{background:#1f8f4a;border-color:#34d27a;color:#fff}
+#adVq [data-q="Not VQ Compliant"][aria-pressed="true"]{background:#b3262e;border-color:#ff5a62;color:#fff}
+#adF .vq:has([data-q="VQ Compliant"][aria-pressed="true"]){border-color:#34d27a}
+#adF .vq:has([data-q="Not VQ Compliant"][aria-pressed="true"]){border-color:#ff5a62}
 </style>
 </head>
 <body>
@@ -336,7 +340,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v77';
+const VER='camera v78';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -745,7 +749,7 @@ function askDelete(ids){return new Promise(async res=>{const ps=[];for(const id 
   step1();$('delAsk').hidden=false})}
 async function delPhoto(id,remote=true,run=true){const p=await get(id);
   if(remote&&p&&(p.odId||p.odDone||p.odPath||(p.synced&&odOn()))){const q=odDelQ();q.push({id:p.odId||'',path:p.odId?'':(p.odPath||odPathOf(p)),dir:odDirOf(p).join('/'),pre:fname(p).split(' ')[0]});pref.set('odDel',JSON.stringify(q))}
-  await del(id);if(run)sync()}
+  await del(id);drawCounts();if(run)sync()}
 async function odList(t,dir){const out=[];let u=`${GR}/root:/${enc(dir)}:/children?$select=id,name,file&$top=999`;
   while(u){const r=await fetch(u,{headers:{Authorization:'Bearer '+t}});if(!r.ok)break;const j=await r.json();(j.value||[]).forEach(f=>{if(f.file)out.push({id:f.id,name:f.name})});u=j['@odata.nextLink']||''}return out}
 async function odDeletes(){for(let pass=0;pass<5;pass++){const q=odDelQ();if(!q.length||!odOn()||!navigator.onLine)return;const t=await odAccess();if(!t)return;const left=[];
@@ -1187,7 +1191,7 @@ $('odDup').addEventListener('click',async()=>{if(!odOn()){toast('Sign in to OneD
   toast(`Removed ${n} duplicate${n>1?'s':''} from OneDrive`)});
 $('reMeta').addEventListener('click',async()=>{const ms=metas().filter(p=>p.synced);for(const m of ms){const p=await get(m.id);if(p){markChanged(p);await put(p)}}
   toast(`Re-sending ${ms.length} photos with the latest metadata`);updNet();sync()});
-$('clearSynced').addEventListener('click',async()=>{const ps=metas().filter(p=>p.synced);for(const p of ps)await del(p.id);toast(`Removed ${ps.length} synced photos`);updNet()});
+$('clearSynced').addEventListener('click',async()=>{const ps=metas().filter(p=>p.synced);for(const p of ps)await del(p.id);drawCounts();toast(`Removed ${ps.length} synced photos`);updNet()});
 
 /* ---------- offline shell when hosted on your own site ---------- */
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}catch(e){}
