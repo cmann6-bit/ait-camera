@@ -23,7 +23,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #adVq [data-q="Not VQ Compliant"][aria-pressed="true"]{background:#b3262e;border-color:#ff5a62;color:#fff}
 #adF .vq:has([data-q="VQ Compliant"][aria-pressed="true"]){border-color:#34d27a}
 #adF .vq:has([data-q="Not VQ Compliant"][aria-pressed="true"]){border-color:#ff5a62}
-#adSug{margin:6px 0 0;max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#14171c;border:1px solid var(--line);border-radius:12px}
+#adSug{margin:6px 0 0;max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#14171c;border:3px solid #0a84ff;border-radius:12px;box-shadow:0 0 0 3px #0a84ff33}
+#ad_name{scroll-margin-top:8px}
 #adSug[hidden]{display:none}
 #adSug button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
 #adSug button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
@@ -390,7 +391,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v113';
+const VER='camera v114';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1190,7 +1191,13 @@ function adSugDraw(){const el=$('adSug'),inp=$('ad_name');if(!el||!inp)return;
   const hits=(qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):all);
   if(hits.length===1&&hits[0].n===inp.value.trim()){el.hidden=true;return}
   el.innerHTML=(hits.length>1?`<div class="more">${hits.length} match${hits.length>1?'es':''} \u2014 scroll to see them all, tap one to pick</div>`:'')+(hits.length?hits.slice(0,60).map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d?`<small>${esc(it.d)}</small>`:''}</button>`).join('')+(hits.length>60?`<div class="more">${hits.length-60} more \u2014 keep typing</div>`:''):'<div class="more">No asset matches. You can keep your own name.</div>');
-  el.hidden=false}
+  el.hidden=false;adSugTop()}
+/* while searching, slide the Asset Name box to the top of the screen and let the pick list use the room below it (above the keyboard) */
+function adSugTop(){const inp=$('ad_name'),el=$('adSug');if(!inp||!el||el.hidden)return;
+  const go=()=>{const sc=inp.closest('.sb');if(sc){sc.style.paddingBottom='85vh';if(!el._mo){el._mo=new MutationObserver(()=>{if(el.hidden)sc.style.paddingBottom=''});el._mo.observe(el,{attributes:true,attributeFilter:['hidden']})}const d=inp.getBoundingClientRect().top-sc.getBoundingClientRect().top-8;if(Math.abs(d)>4)sc.scrollTop+=d}else inp.scrollIntoView({block:'start'});
+    const vh=(window.visualViewport?visualViewport.height:innerHeight),top=inp.getBoundingClientRect().bottom+6-(window.visualViewport?visualViewport.offsetTop:0);el.style.maxHeight=Math.max(160,vh-top-10)+'px'};
+  go();setTimeout(go,350)}
+window.visualViewport?.addEventListener('resize',()=>{if(document.activeElement?.id==='ad_name')adSugTop()});
 function adPickName(n){const inp=$('ad_name');inp.value=n;inp.classList.remove('bad','aichg');$('adSug').hidden=true;
   const dp=deptOf(n);if(dp){$('ad_dept').value=dp;const l=$('ad_loc');if(!l.value||l.value===l.dataset.auto){l.value=locFor(dp);l.dataset.auto=l.value}}
   const d=readDet();$('adVqBox').innerHTML=vqHtml(vqFor(n),d);if($('ad_vqc'))$('ad_vqc').value=d.vqComment||'';$('adT').textContent=n;markLoc()}
