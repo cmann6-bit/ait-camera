@@ -55,7 +55,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #shoot{flex:1 1 100%!important}
 #armNext,#armX,#armDet{flex:1 1 0!important;min-height:50px}
 #armDet{border-radius:999px;background:#000d;border:2px solid var(--A);font-size:16px;font-weight:700}
-#armDet[hidden],#armX[hidden]{display:none!important}
+#armDet[hidden],#armX[hidden],#armBack[hidden]{display:none!important}
+#armBack{flex:1 1 0;min-height:50px;border-radius:999px;background:#000d;border:2px solid #ffffff40;font-size:16px;font-weight:700;color:#fff}
 #armNext{padding:0 16px;border-radius:999px;background:var(--c);border:2px solid #fff6;font-size:17px;font-weight:800}
 #armNext[hidden]{display:none}
 #subs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
@@ -64,7 +65,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #subs button[aria-pressed=true]{background:var(--c);border-color:#fff}
 #subs button i{font-style:normal;background:#2ecc71;color:#06210f;border-radius:999px;padding:1px 8px;font-size:12px}
 
-#armX{flex:none;padding:0 14px;border-radius:999px;background:#000d;border:2px solid #ffffff40;font-size:18px;font-weight:700}
+#armX{flex:none;padding:0 14px;border-radius:999px;background:#000d;border:2px solid var(--c,#ffffff40);font-size:18px;font-weight:700}
 #pk{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:3;background:var(--bg);border-top:3px solid var(--c);border-radius:16px 16px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 30px #000a}
 #pk[hidden]{display:none}
 #app.typing #top,#app.typing #pend{display:none}
@@ -156,7 +157,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <div id="arm" hidden>
       <div id="subs"></div>
       <button id="shoot"><span class="bd" id="armK"></span><span class="lb"><span id="armL"></span><small id="armN"></small></span><span class="sh" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></span></button>
-      <button id="armNext" hidden>Next ›</button><button id="armDet" hidden>📝 Details</button><button id="armX" aria-label="Done with this item">✓ Done</button>
+      <button id="armNext" hidden>Next ›</button><button id="armDet" hidden>📝 Details</button><button id="armBack" hidden>‹ Back</button><button id="armX" aria-label="Done with this item">✓ Done</button>
     </div>
     <div id="pk" hidden role="dialog" aria-label="Pick what to photograph">
       <div class="ph1"><h3 id="pkT"></h3><button class="ib" id="pkX" aria-label="Close list">✕</button></div>
@@ -323,7 +324,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v72';
+const VER='camera v73';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -403,7 +404,7 @@ let armed=null; /* {cat,label}: what the big bar photographs. label '' = regular
 const items=k=>(LISTS[k]||[]).map(x=>Array.isArray(x)?{n:x[0],d:x[1]||''}:typeof x==='string'?{n:x,d:''}:x);
 function setFocus(){$('app').classList.toggle('focus',!$('pk').hidden||!!armed)}
 function drawArm(){setFocus();
-  document.querySelectorAll('.cat').forEach(b=>{const m=!!armed&&armed.cat===b.dataset.k;b.classList.toggle('on',m);b.classList.toggle('lock',m&&!!LISTS[b.dataset.k])});
+  document.querySelectorAll('.cat').forEach(b=>{const m=!!armed&&armed.cat===b.dataset.k;b.classList.toggle('on',m);b.classList.toggle('lock',m&&!!LISTS[b.dataset.k]&&!!armed.has)});
   const el=$('arm');if(!armed){el.hidden=true;return}
   const k=armed.cat,ctr=$('center').value;el.hidden=false;el.style.setProperty('--c',`var(--${k})`);
   const inSet=p=>!armed.sk||(p.sk===armed.sk&&p.ser===armed.ser);
@@ -417,7 +418,9 @@ function drawArm(){setFocus();
   const needDet=detOn()&&isAsset(armed)&&armed.sk&&setN>0,detSaved=needDet&&!!(getDet(ctr,armed.sk,armed.ser)||{})._saved;
   $('armNext').hidden=true;$('armDet').hidden=!needDet;
   /* Done only after the asset details are filled in and saved */
-  $('armX').hidden=needDet&&!detSaved;$('armDet').textContent=needDet&&detSaved?'\ud83d\udcdd Edit details':'\ud83d\udcdd Details';
+  /* Done only once this item has photos, and (with asset details on) the details are saved; the letter backs out until then */
+  const has=(armed.sk?setN:n)>0;armed.has=has;document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('lock',armed.cat===b.dataset.k&&!!LISTS[b.dataset.k]&&has));
+  $('armX').hidden=!has||(needDet&&!detSaved);$('armBack').hidden=has;$('armDet').textContent=needDet&&detSaved?'\ud83d\udcdd Edit details':'\ud83d\udcdd Details';
   const subs=grpOf(k,armed.label);
   $('subs').innerHTML=subs.length>1?subs.map(s=>{const c=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===s.n&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===s.n&&inSet(j)).length;
     return`<button data-sub="${esc(s.n)}" aria-pressed="${s.n===armed.label}">${esc(s.s)}${c?`<i>\u2713 ${c}</i>`:''}</button>`}).join(''):'';
@@ -506,6 +509,8 @@ $('shoot').addEventListener('click',()=>{if(armed)shoot(armed.cat)});
 $('subs').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b||!armed)return;armed.label=b.dataset.sub;drawArm()});
 $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(armed.cat,armed.label);if(nx){arm(armed.cat,nx.n,armed.asset,armed.sk,armed.ser);toast('Next: '+nx.s)}});
 /* Done: the set is complete; back to the full list (W and T go back to the main screen) */
+/* no photos yet: leave without a Done */
+$('armBack').addEventListener('click',()=>{const k=armed?.cat;disarm();if(k&&LISTS[k])openPk(k)});
 $('armX').addEventListener('click',()=>{const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
   if(a&&a.sk)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
   const back=()=>{if(k&&LISTS[k])openPk(k)};
@@ -562,9 +567,10 @@ async function saveA(k,img,ts){ts=ts||Date.now();await save(k,img,ts);const a=ar
 $('pad').addEventListener('click',e=>{
   const b=e.target.closest('.cat');if(!b)return;const k=b.dataset.k;
   if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return}
-  if(LISTS[k]&&armed&&armed.cat===k){toast('Tap \u2713 Done first to pick something else');return}   /* locked while an item is picked */
+  if(LISTS[k]&&armed&&armed.cat===k&&armed.has){toast('Tap \u2713 Done first to pick something else');return}   /* locked while an item is picked */
   if(LISTS[k]){armed=null;drawArm();openPk(k);return}
-  /* W and T: open the camera bar; photos are taken only from the bar */
+  /* W and T: open the camera bar; photos are taken only from the bar. Tapping the same letter again with no photos closes it */
+  if(armed&&armed.cat===k&&!armed.has){disarm();return}
   arm(k,'');
 });
 $('pick').addEventListener('change',async e=>{
