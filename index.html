@@ -76,10 +76,12 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #app.focus #pad{display:none}
 #app.focus{grid-template-rows:auto 1fr;grid-template-columns:1fr}
 #app.typing #pk{height:100%;border-radius:0}
-#app.typing #pk .free{display:none}
+#app.typing #pk .free,#app.typing #pk .qrow{display:none}
 #pk .free.det{background:#0b0d10;border:2px solid var(--c);margin-top:0}
 #pk .free.det small{display:block;font-size:12px;color:#d8c8ff;font-weight:700}
-#pk .free.det[hidden]{display:none}
+#pk .free.det[hidden],#pk .qrow[hidden]{display:none}
+#pk .qrow{display:flex;gap:8px;margin:4px 12px 8px}
+#pk .qrow .free{flex:1 1 0;margin:0!important;min-width:0;padding:6px 8px;line-height:1.2}
 @media (orientation:landscape){#pk{height:100%;border-radius:0;border-top:0;border-left:3px solid var(--c);left:auto;width:min(460px,100%)}}
 #pk .ph1{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
 #pk h3{flex:1;margin:0;font-size:17px}
@@ -164,8 +166,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     </div>
     <div id="pk" hidden role="dialog" aria-label="Pick what to photograph">
       <div class="ph1"><h3 id="pkT"></h3><button class="ib" id="pkX" aria-label="Close list">✕</button></div>
-      <button class="free" id="pkFree">Just take photos</button>
-      <button class="free det" id="pkDet" hidden></button>
+      <div class="qrow" id="qCam"><button class="free" id="pkFree">📷 Quick photos</button><button class="free det" id="pkDet" hidden></button></div>
+      <div class="qrow" id="qAtt" hidden><button class="free" id="pkFreeA">📎 Quick photos</button><button class="free det" id="pkDetA" hidden></button></div>
       <input class="f" id="pkq" placeholder="Search the list" autocomplete="off" aria-label="Search the list">
       <div id="pkl"></div>
     </div>
@@ -331,7 +333,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v74';
+const VER='camera v75';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -433,7 +435,9 @@ function drawArm(){setFocus();
     return`<button data-sub="${esc(s.n)}" aria-pressed="${s.n===armed.label}">${esc(s.s)}${c?`<i>\u2713 ${c}</i>`:''}</button>`}).join(''):'';
   $('shoot').setAttribute('aria-label',`Take photo: ${armed.label||catN(k)}`);
 }
-function updDetBtn(){const b=$('pkDet'),k=$('pk').dataset.k;b.hidden=!(k==='A'&&detOn());b.innerHTML='Take photos with details'+(aiOn()&&on('aiFill')?'<small>\u2728 AI enabled</small>':'')}
+function updDetBtn(){const k=$('pk').dataset.k,d=k==='A'&&detOn(),ai=aiOn()&&on('aiFill')?'<small>\u2728 AI enabled</small>':'';
+  $('qCam').hidden=!camOn();$('qAtt').hidden=!attOn();
+  $('pkDet').hidden=$('pkDetA').hidden=!d;$('pkDet').innerHTML='\ud83d\udcf7 With details'+ai;$('pkDetA').innerHTML='\ud83d\udcce With details'+ai}
 function openPk(k,keep){
   $('pk').style.setProperty('--c',`var(--${k})`);
   $('pkT').textContent=`${LIST_TITLE[k]} \u00b7 ${$('center').value}`;$('pkq').value='';
@@ -471,16 +475,19 @@ function drawPk(){
       return head+its.map(it=>row(it,it.s)).join('')}).join('')}
   else html=list.map(it=>row(it)).join('');
   html=sugHtml(k)+html;
-  $('pkl').innerHTML=html||'<div class="empty">Nothing matches. Tap \u201cJust take photos\u201d to shoot without picking.</div>';
+  $('pkl').innerHTML=html||'<div class="empty">Nothing matches. Tap \u201cQuick photos\u201d to shoot without picking.</div>';
 }
 function arm(k,label,asset,sk,ser,gts){armed={cat:k,label,asset:asset||'',sk:sk||'',ser:ser||0,gts:gts||0};$('pk').hidden=true;$('app').classList.remove('typing');drawArm();
   toast(asset?`Saving to Licensing + Assets: ${asset}`:label?`Tap the bar to photograph ${label}`:`Tap the bar to take ${catN(k)} photos`);
   if(!live)shoot(k)}
 function disarm(){armed=null;$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');drawArm()}
 $('pkFree').addEventListener('click',()=>arm($('pk').dataset.k,''));
+$('pkFreeA').addEventListener('click',()=>{arm($('pk').dataset.k,'');openAttach()});
 /* Take photos with details: photos first, then the asset form (AI can work out which asset it is) */
-$('pkDet').addEventListener('click',()=>{const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
-  arm('A','','','A:free',ser);armed.free=true;drawArm();toast('Take the photos, then tap Done for the details')});
+function startDet(att){const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
+  arm('A','','','A:free',ser);armed.free=true;drawArm();if(att)openAttach();else toast('Take the photos, then tap \ud83d\udcdd Details')}
+$('pkDet').addEventListener('click',()=>startDet(false));
+$('pkDetA').addEventListener('click',()=>startDet(true));
 const gA={},openG=new Set();let gACtr='',focusG='';
 const grpOf=(k,n)=>{const it=items(k).find(x=>x.n===n);return it&&it.g&&it.s?items(k).filter(x=>x.g===it.g):[]};
 const nextOf=(k,n)=>{const g=grpOf(k,n),i=g.findIndex(x=>x.n===n);return i>=0?g[i+1]:null};   /* asset picked under each Licensing heading ('' = Licensing only) */
@@ -785,7 +792,7 @@ const setDet=(c,sk,ser,d)=>pref.set(dKey(c,sk,ser),JSON.stringify(d));
 const CONDS=['New','Excellent','Good','Fair','Poor','Not working'];
 
 /* --- photo sources: camera and/or attach (at least one on) --- */
-const camOn=()=>pref.get('srcCam','1')==='1',attOn=()=>pref.get('srcAtt','0')==='1';
+function camOn(){return pref.get('srcCam','1')==='1'}function attOn(){return pref.get('srcAtt','0')==='1'}
 function drawSrc(){$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
   $('camBtn').hidden=!camOn();$('attBtn').hidden=!attOn();
   if(!camOn()){const s=$('vid').srcObject;if(s)s.getTracks().forEach(t=>t.stop());$('vid').srcObject=null;live=false;
@@ -794,7 +801,7 @@ function drawSrc(){$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
 ['srcCam','srcAtt'].forEach(k=>$(k).addEventListener('change',e=>{
   const other=k==='srcCam'?'srcAtt':'srcCam';
   if(!e.target.checked&&!$(other).checked){e.target.checked=true;toast('Camera or Attach has to stay on');return}
-  pref.set(k,e.target.checked?'1':'0');drawSrc();drawArm()}));
+  pref.set(k,e.target.checked?'1':'0');drawSrc();drawArm();updDetBtn()}));
 /* attach: chosen photos are filed exactly like camera photos (same item, photo ID and numbering) */
 async function attachFiles(files){
   if(!armed||!files.length)return;const a={...armed};let n=0;toast(`Adding ${files.length} photo${files.length>1?'s':''}\u2026`);
