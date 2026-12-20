@@ -391,7 +391,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v115';
+const VER='camera v116';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1231,8 +1231,8 @@ async function saveDet(){const x=detCtx;if(!x)return;const d=readDet();
     await put(p)}
   if(nsk!==x.sk&&armed&&armed.sk===x.sk&&armed.ser===x.ser){armed.sk=nsk;armed.ser=nser;armed.label=d.name}
   else if(ren&&armed&&armed.sk===x.sk&&armed.ser===x.ser&&armed.cat==='A')armed.label=d.name;
-  if(ren){const na=grp.filter(p=>p.cat==='A').length;toast(`Renamed ${na} photo${na>1?'s':''} to ${d.name}`)}
-  closeDetForm();toast('Asset details saved');updNet();sync();if(armed)drawArm()}
+  const na=grp.filter(p=>p.cat==='A').length;
+  closeDetForm();toast(ren?`Renamed ${na} photo${na>1?'s':''} to ${d.name} \u00b7 details updated on all ${grp.length}`:`Details saved \u00b7 updating all ${grp.length} photo${grp.length>1?'s':''} in OneDrive`);updNet();sync();if(armed)drawArm()}
 function closeDetForm(){const x=detCtx;detCtx=null;$('adet').hidden=true;if(x&&x.after)x.after()}
 $('adSave').addEventListener('click',saveDet);
 $('adPhotos').addEventListener('click',()=>{const d=readDet();d._saved=0;setDet(detCtx.c,detCtx.sk,detCtx.ser,d);closeDetForm()});
