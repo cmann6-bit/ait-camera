@@ -129,10 +129,10 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pkl .ab{font-size:11px;font-weight:700;background:var(--A);color:#fff;border-radius:999px;padding:2px 8px}
 #ask{position:absolute;inset:0;z-index:5;background:#000c;display:grid;place-items:center;padding:16px}
 #ask[hidden]{display:none}
-#ask .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid var(--A);border-radius:16px;padding:16px}
+#ask .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid var(--c,var(--A));border-radius:16px;padding:16px}
 #ask h3{margin:0 0 4px;font-size:18px}
 #ask p{margin:0 0 12px;color:var(--mut);font-size:14px}
-#ask .as{display:flex;width:100%;align-items:center;gap:10px;text-align:left;min-height:52px;padding:10px 12px;border-radius:12px;background:var(--A);font-weight:700;margin-bottom:8px}
+#ask .as{display:flex;width:100%;align-items:center;gap:10px;text-align:left;min-height:52px;padding:10px 12px;border-radius:12px;background:var(--c,var(--A));font-weight:700;margin-bottom:8px}
 #ask .as span{flex:1}
 #ask .as small{display:block;font-weight:600;font-size:12px;color:#ffffffcc;margin-top:2px}
 #ask .as img{width:72px;height:54px;object-fit:cover;border-radius:8px;flex:none}
@@ -349,7 +349,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v83';
+const VER='camera v84';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -529,7 +529,7 @@ function startItem(k,label,asset){const key=skOf(k,label,asset),sets=key?setsOf(
   $('askItem').textContent=`${titleOf(k,label,asset)} already has ${sets.length>1?sets.length+' photo groups':'a photo group'} at center ${$('center').value}. Add to one, or start a new group (for example a second unit).`;
   $('askList').innerHTML=sets.map(s=>`<button class="as ms" data-ser="${s.ser}" data-gts="${s.gts}">${s.master.thumb?`<img src="${s.master.thumb}" alt="">`:''}<span>Add to ${pid($('center').value,s.gts)}<small>Master photo \u00b7 ${s.n} photo${s.n>1?'s':''} \u00b7 ${tm(s.master.ts)}</small></span></button>`).join('');
   $('askNo').textContent='Start a new photo group';
-  $('ask').dataset.k=k;$('ask').dataset.n=label;$('ask').dataset.a=asset||'';$('ask').dataset.key=key;$('ask').dataset.nxt=nxt;$('ask').hidden=false}
+  $('ask').dataset.k=k;$('ask').style.setProperty('--c',`var(--${k})`);$('ask').dataset.n=label;$('ask').dataset.a=asset||'';$('ask').dataset.key=key;$('ask').dataset.nxt=nxt;$('ask').hidden=false}
 const askArm=(ser,gts)=>{const d=$('ask').dataset;$('ask').hidden=true;arm(d.k,d.n,d.a,d.key,ser,gts)};
 $('askList').addEventListener('click',e=>{const b=e.target.closest('[data-ser]');if(b)askArm(+b.dataset.ser,+b.dataset.gts)});
 $('askNo').addEventListener('click',()=>askArm(+$('ask').dataset.nxt));
