@@ -369,7 +369,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v103';
+const VER='camera v104';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -594,8 +594,13 @@ function aiListDraw(k){const q=$('acQ').value.trim().toLowerCase(),qw=q.split(/[
   $('acList').innerHTML=hits.map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d&&k!=='A'?`<small>${esc(it.d)}</small>`:''}</button>`).join('')||'<div class="busy" style="padding:12px 14px">Nothing matches</div>'}
 $('acQ').addEventListener('input',()=>{if(armed)aiListDraw(armed.cat)});
 /* With details: move the photos to the chosen asset and open it (same photo ID); more photos + Details finish it */
-async function aiToItem(n){const a=armed;if(!a)return;aiRevGen++;$('aiConf').hidden=true;
-  const k=a.cat,c=$('center').value,gts=a.gts,ms=aiSetOf(a),nsk=skOf(k,n,'')||(k+':'+n),nser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===nsk).map(p=>p.ser))+1;
+async function aiToItem(n,toSer,toGts){const a=armed;if(!a)return;
+  const k=a.cat,c=$('center').value,ms=aiSetOf(a),nsk=skOf(k,n,'')||(k+':'+n);
+  /* the item already has photo groups here: ask whether to add to one or start a new group */
+  if(toSer===undefined&&setsOf(nsk).length){$('aiConf').hidden=true;startItem(k,n,'');$('ask').dataset.ai='1';return}
+  aiRevGen++;$('aiConf').hidden=true;
+  const gts=toGts||a.gts,nser=toSer||Math.max(0,...metas().filter(p=>p.center===c&&p.sk===nsk).map(p=>p.ser))+1;
+  if(toGts)for(const m of ms){const p=await get(m.id);if(p&&p.gts!==toGts){p.gts=toGts;await put(p)}}
   ms.forEach(m=>aiHold[m.id]=Infinity);
   arm(k,n,'',nsk,nser,gts);
   try{for(const m of ms){const p=await get(m.id);if(!p)continue;markChanged(p);p.label=n;p.sk=nsk;p.ser=nser;await put(p)}}
@@ -645,10 +650,10 @@ function startItem(k,label,asset){const key=skOf(k,label,asset),sets=key?setsOf(
   $('askList').innerHTML=sets.map(s=>`<button class="as ms" data-ser="${s.ser}" data-gts="${s.gts}">${s.master.thumb?`<img src="${s.master.thumb}" alt="">`:''}<span>Add to ${pid($('center').value,s.gts)}<small>Master photo \u00b7 ${s.n} photo${s.n>1?'s':''} \u00b7 ${tm(s.master.ts)}</small></span></button>`).join('');
   $('askNo').textContent='Start a new photo group';
   $('ask').dataset.k=k;$('ask').style.setProperty('--c',`var(--${k})`);$('ask').dataset.n=label;$('ask').dataset.a=asset||'';$('ask').dataset.key=key;$('ask').dataset.nxt=nxt;$('ask').hidden=false}
-const askArm=(ser,gts)=>{const d=$('ask').dataset;$('ask').hidden=true;arm(d.k,d.n,d.a,d.key,ser,gts)};
+const askArm=(ser,gts)=>{const d=$('ask').dataset;$('ask').hidden=true;if(d.ai){delete d.ai;aiToItem(d.n,ser,gts||0);return}arm(d.k,d.n,d.a,d.key,ser,gts)};
 $('askList').addEventListener('click',e=>{const b=e.target.closest('[data-ser]');if(b)askArm(+b.dataset.ser,+b.dataset.gts)});
 $('askNo').addEventListener('click',()=>askArm(+$('ask').dataset.nxt));
-$('askX').addEventListener('click',()=>{$('ask').hidden=true});
+$('askX').addEventListener('click',()=>{$('ask').hidden=true;delete $('ask').dataset.ai});
 $('pkq').addEventListener('input',()=>{drawPk();$('pkl').scrollTop=0});
 $('pkq').addEventListener('focus',()=>$('app').classList.add('typing'));
 $('pkX').addEventListener('click',()=>{if(armed&&armed.quick){armed=null;drawArm()}$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');setFocus()});
