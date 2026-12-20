@@ -29,6 +29,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #adSug button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 #adSug .more{padding:10px 14px;color:var(--mut);font-size:13px}
 #armX.full{background:var(--c);color:#fff}
+#vid.mirror{transform:scaleX(-1)}
+#camPickBox[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -309,6 +311,7 @@ textarea.f{resize:vertical;font:inherit}
     <label class="sw"><input type="checkbox" id="srcCam"> 📷 Camera: take photos with the live camera</label>
     <label class="sw"><input type="checkbox" id="srcAtt"> 📎 Attach: add photos from the photo library</label>
     <div class="note">Use one or the other. Turning one on turns the other off.</div>
+    <div id="camPickBox"><label style="margin-top:14px">Which camera</label><div class="row" id="camPick"><button class="tab" data-f="environment">Back camera</button><button class="tab" data-f="user">Front camera</button></div></div>
     <h3 style="margin:22px 0 0;font-size:16px">OneDrive</h3>
     <label for="odfolder">OneDrive folder</label>
     <input class="f" id="odfolder" placeholder="AIT Photos" autocomplete="off">
@@ -346,7 +349,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v82';
+const VER='camera v83';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -394,8 +397,8 @@ async function startCam(){
   try{
     if(!navigator.mediaDevices?.getUserMedia)throw 0;
     const old=$('vid').srcObject;if(old)old.getTracks().forEach(t=>t.stop());
-    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
-    $('vid').srcObject=s;await $('vid').play().catch(()=>{});live=true;$('msg').hidden=true;
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:camFace()},width:{ideal:3840},height:{ideal:2160}}});
+    $('vid').srcObject=s;$('vid').classList.toggle('mirror',camFace()==='user');await $('vid').play().catch(()=>{});live=true;$('msg').hidden=true;
   }catch(e){
     live=false;$('msg').hidden=false;
     drawMode();
@@ -810,7 +813,10 @@ const CONDS=['New','Excellent','Good','Fair','Poor','Not working'];
 
 /* --- photo sources: camera and/or attach (at least one on) --- */
 function camOn(){return pref.get('srcCam','1')==='1'}function attOn(){return pref.get('srcAtt','0')==='1'}
-function drawSrc(){if(camOn()&&attOn())pref.set('srcCam','0');$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
+function camFace(){return pref.get('camFace','environment')==='user'?'user':'environment'}
+$('camPick').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;pref.set('camFace',b.dataset.f);drawSrc();if(camOn()){live=false;startCam()}toast(b.dataset.f==='user'?'Front camera':'Back camera')});
+function drawSrc(){if(camOn()&&attOn())pref.set('srcCam','0');
+  document.querySelectorAll('#camPick [data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===camFace()));$('camPickBox').hidden=!camOn();$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
   $('camBtn').hidden=!camOn();$('attBtn').hidden=!attOn();$('attPh').hidden=!attOn();$('attBtn').style.right=camOn()?'70px':'9px';
   if(!camOn()){const s=$('vid').srcObject;if(s)s.getTracks().forEach(t=>t.stop());$('vid').srcObject=null;live=false;
     $('msg').hidden=true}
