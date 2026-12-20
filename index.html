@@ -418,7 +418,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v123';
+const VER='camera v124';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1025,13 +1025,15 @@ function updNet(){drawCounts();drawPend();
   drawNet();
   $('stats').textContent=`${ps.length} photos on this phone, ${pend} not yet synced.`;
 }
-addEventListener('online',()=>{updNet();aiWork().then(()=>sync())});addEventListener('offline',updNet);
+const aiRedraw=()=>{try{if($('adAi'))$('adAi').hidden=!aiOn()||!on('aiFill');if(!$('pk').hidden)drawPk();if(armed)drawArm();if(!$('set').classList.contains('open'))return;drawAiSet()}catch(e){}};
+addEventListener('online',()=>{updNet();aiRedraw();aiWork().then(()=>sync())});addEventListener('offline',()=>{updNet();aiRedraw()});
 setInterval(sync,30000);
 
 /* ================= AI + asset details + photo metadata ================= */
 const on=k=>pref.get(k,'0')==='1';
 const detOn=()=>on('aiDet');
-const aiOn=()=>on('aiOn')&&!!pref.get('aiKey','');
+/* AI needs the internet: offline, every AI button and AI step is hidden */
+const aiOn=()=>on('aiOn')&&!!pref.get('aiKey','')&&navigator.onLine;
 const AI_MODELS=[['Fast','claude-haiku-5-5'],['Better','claude-sonnet-5-5']];
 const isAsset=a=>!!a&&!!(a.asset||(a.cat==='A'&&(a.label||a.free)));
 const assetName=a=>a.asset||a.label||'';
