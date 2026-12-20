@@ -389,7 +389,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v110';
+const VER='camera v111';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -397,10 +397,13 @@ async function checkUpdate(){try{if(!navigator.onLine)return;
   const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const m=(await r.text()).match(/const VER='([^']+)'/);if(!m)return;
   const el=document.getElementById('ver');
-  if(verNum(m[1])>verNum(VER)){el.className='new';el.textContent=m[1].replace('camera ','');el.title='New version '+m[1]+' \u2014 tap to update';el.setAttribute('role','button')}}catch(e){}}
+  if(verNum(m[1])>verNum(VER)){el.className='new';el.textContent=VER.replace('camera ','');el.title='New version '+m[1]+' \u2014 tap to update';el.setAttribute('role','button')}}catch(e){}}
 document.getElementById('ver').addEventListener('click',async()=>{if(!document.getElementById('ver').classList.contains('new'))return;
-  try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.update()}catch(e){}
-  location.reload()});
+  /* hard update: drop the saved offline copy and the service worker, then load the page fresh from the server */
+  document.getElementById('ver').textContent='updating\u2026';
+  try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+  try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister()}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now())});
 setTimeout(checkUpdate,4000);setInterval(checkUpdate,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
