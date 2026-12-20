@@ -304,6 +304,13 @@ label.sw{align-items:center}
 #aiBox[hidden]{display:none}
 #adet{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;flex-direction:column}
 #adet[hidden]{display:none}
+#adPh{position:relative;flex:none;background:#000;border-bottom:1px solid var(--line,#333)}
+#adPh[hidden]{display:none}
+#adPh .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x}
+#adPh .strip::-webkit-scrollbar{display:none}
+#adPh .strip img{flex:0 0 100%;width:100%;height:min(30vh,calc(var(--h,100vh)*.3));object-fit:contain;scroll-snap-align:center;cursor:zoom-in;user-select:none;-webkit-user-drag:none}
+#adPh .pos{position:absolute;left:8px;bottom:8px;font-size:12px;font-weight:700;background:#000b;border-radius:6px;padding:3px 8px;pointer-events:none}
+#adPh .hint{position:absolute;right:8px;bottom:8px;font-size:12px;background:#000b;border-radius:6px;padding:3px 8px;pointer-events:none;color:var(--mut)}
 textarea.f{resize:vertical;font:inherit}
 #adF .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:420px){#adF .two{grid-template-columns:1fr;gap:0}}
@@ -336,6 +343,7 @@ textarea.f{resize:vertical;font:inherit}
 </div>
 <div id="adet" hidden role="dialog" aria-label="Asset details">
   <div class="sh"><h2 id="adT" style="font-size:17px">Asset</h2><button class="ib" id="adX" aria-label="Close">✕</button></div>
+  <div id="adPh" hidden><div class="strip" id="adStrip"></div><span class="pos" id="adPos"></span><span class="hint">Swipe · tap to zoom</span></div>
   <div class="sb"><div class="note" id="adSub" style="margin:0 0 6px"></div>
     <button class="btn" id="adAi" style="width:100%;background:#6d4ad8">✨ Fill in with AI from the photos</button><div class="note" id="adSt"></div>
     <div id="adF"></div>
@@ -389,7 +397,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v110';
+const VER='camera v111';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1137,9 +1145,23 @@ function openDet(a,mode,after){
   $('ad_loc').dataset.auto=d.loc?'':$('ad_loc').value;markLoc();
   set('ad_qty',d.qty||d.quantity||'1');set('ad_svc',d.inService);set('ad_vqc',d.vqComment);set('ad_com',d.comments);
   $('adAi').hidden=!aiOn()||!on('aiFill');$('adPhotos').hidden=mode!=='start';$('adSt').textContent=d._ai?'\u2728 Filled in by AI \u2014 check against the photos.':'';
+  adPhDraw(c,a.sk,a.ser);
   $('adet').hidden=false;$('adet').querySelector('.sb').scrollTop=0;
   if(mode==='end'&&aiOn()&&on('aiFill')&&!d._ai&&!d._saved)aiFill();
 }
+/* photos of this asset at the top of the form: swipe through them, tap one to zoom in and read plates/labels */
+async function adPhDraw(c,sk,ser){const box=$('adPh'),st=$('adStrip');
+  const ps=metas().filter(p=>p.center===c&&p.sk===sk&&p.ser===ser).sort((a,b)=>a.ts-b.ts);
+  /* an asset photo saved with a checklist item is stored twice (the copy is 1 ms later): show it once */
+  const list=ps.filter(p=>!(p.cat==='A'&&ps.some(q=>q!==p&&q.ts===p.ts-1)));
+  st.innerHTML=list.map(p=>`<img data-id="${esc(p.id)}" src="${p.thumb||''}" alt="">`).join('');st.scrollLeft=0;
+  box.hidden=!list.length;adPhPos();
+  for(const el of st.querySelectorAll('img')){const p=await get(el.dataset.id);if(st.contains(el)&&p&&p.data)el.src=p.data}}
+function adPhPos(){const st=$('adStrip'),n=st.children.length,i=Math.round(st.scrollLeft/Math.max(1,st.clientWidth));$('adPos').textContent=n>1?`${Math.min(n,i+1)} of ${n}`:'';$('adPos').hidden=n<2}
+$('adStrip').addEventListener('scroll',adPhPos,{passive:true});
+$('adStrip').addEventListener('click',async e=>{const el=e.target.closest('img');if(!el)return;const p=await get(el.dataset.id);openZoom(p?.data||el.src)});
+/* pinch on the photo opens the zoom */
+$('adStrip').addEventListener('touchstart',e=>{const el=e.target.closest('img');if(e.touches.length===2&&el){e.preventDefault();openZoom(el.src)}},{passive:false});
 function readDet(){const v=id=>($(id)?.value||'').trim(),pr=(box,a)=>{const b=$(box)?.querySelector('[aria-pressed=true]');return b?b.dataset[a]:''};
   return{name:v('ad_name'),dept:v('ad_dept'),loc:v('ad_loc'),make:v('ad_make'),model:v('ad_model'),serial:v('ad_serial'),condition:pr('adCond','c'),qty:v('ad_qty'),inService:v('ad_svc'),
     vq:pr('adVq','q'),vqComment:v('ad_vqc'),comments:v('ad_com')}}
@@ -1200,7 +1222,7 @@ async function saveDet(){const x=detCtx;if(!x)return;const d=readDet();
   /* photos already synced are sent again so their metadata carries the details */
   for(const m of metas().filter(p=>p.center===x.c&&p.sk===x.sk&&p.ser===x.ser)){const p=await get(m.id);if(!p)continue;markChanged(p);if(x.sk==='A:free'&&p.cat==='A')p.label=d.name;await put(p)}
   closeDetForm();toast('Asset details saved');updNet();sync();if(armed)drawArm()}
-function closeDetForm(){const x=detCtx;detCtx=null;$('adet').hidden=true;if(x&&x.after)x.after()}
+function closeDetForm(){const x=detCtx;detCtx=null;$('adet').hidden=true;$('adStrip').innerHTML='';if(x&&x.after)x.after()}
 $('adSave').addEventListener('click',saveDet);
 $('adPhotos').addEventListener('click',()=>{const d=readDet();d._saved=0;setDet(detCtx.c,detCtx.sk,detCtx.ser,d);closeDetForm()});
 $('adX').addEventListener('click',closeDetForm);
