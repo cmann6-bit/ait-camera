@@ -12,8 +12,25 @@ jobs:
       - name: Send the app to the server
         env:
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          HOST: camera.bigairnetworks.com
         run: |
-          curl -fsS --retry 3 --retry-delay 5 \
+          # Look the address up with public DNS servers directly (the runner's own lookup failed)
+          IP=""
+          for ns in 1.1.1.1 8.8.8.8 9.9.9.9; do
+            for try in 1 2 3; do
+              IP=$(dig +short +time=5 A "$HOST" @"$ns" | grep -E '^[0-9.]+$' | head -1)
+              [ -n "$IP" ] && break 2
+              sleep 5
+            done
+          done
+          if [ -z "$IP" ]; then
+            echo "No address found for $HOST. DNS details:"
+            dig +noall +answer +authority "$HOST" @1.1.1.1 || true
+            dig +short NS bigairnetworks.com @1.1.1.1 || true
+            exit 1
+          fi
+          echo "$HOST -> $IP"
+          curl -fsS --retry 3 --retry-delay 5 --resolve "$HOST:443:$IP" \
             -H "X-Deploy-Token: $DEPLOY_TOKEN" \
             -F index=@index.html -F sw=@sw.js \
-            https://camera.bigairnetworks.com/receive.php
+            "https://$HOST/receive.php"
