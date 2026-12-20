@@ -413,12 +413,19 @@ textarea.f{resize:vertical;font:inherit}
     <div class="row"><button class="btn" id="reMeta">Update metadata on synced photos</button></div>
     <div class="row"><button class="btn bad" id="clearSynced">Remove synced photos from phone</button></div>
     <div class="note" id="stats"></div>
+    <h3 style="margin:22px 0 6px">Move photos to another center</h3>
+    <div class="note" style="margin:0 0 8px">Moves every photo from one center number to another. Photo IDs, numbers and details stay the same; only the center number changes in the file names, the OneDrive folder and the metadata.</div>
+    <label for="mvFrom">From center</label><select class="f" id="mvFrom"></select>
+    <label for="mvTo" style="margin-top:8px">To center</label><input class="f" id="mvTo" inputmode="numeric" maxlength="4" placeholder="e.g. 0015" autocomplete="off">
+    <div class="note" id="mvSum" style="margin:8px 0"></div>
+    <div class="row"><button class="btn" id="mvGo" style="background:#0a84ff;color:#fff">Move photos</button></div>
+    <div id="mvAsk" hidden style="border:3px solid #ffd60a;border-radius:14px;padding:12px;margin-top:8px"><b id="mvAskT"></b><div class="row" style="margin-top:10px"><button class="btn" id="mvYes" style="background:#0a84ff;color:#fff">Yes, move them</button><button class="btn" id="mvNo">Cancel</button></div></div>
   </div>
 </div>
 
 <script>
 {
-const VER='camera v124';
+const VER='camera v125';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -852,6 +859,29 @@ addEventListener('beforeunload',e=>{if(queue.length||(!$('pend').hidden&&!$('pen
 /* ---------- counts: photos saved on this phone for the current center number ---------- */
 /* counts read groups/photos: "2/30" = 2 photo groups with 30 photos in all */
 const GP=(ps,extra=0)=>{const n=ps.length+extra;if(!n)return'';const g=new Set(ps.map(p=>p.center+"|"+(p.gts||p.ts))).size||1;return g+'/'+n};
+/* ---------- move all photos from one center number to another ---------- */
+function mvDraw(){const sel=$('mvFrom');if(!sel)return;const by={};metas().forEach(p=>{by[p.center]=(by[p.center]||0)+1});
+  const cs=Object.keys(by).sort(),cur=sel.value;sel.innerHTML=cs.length?cs.map(c=>`<option value="${esc(c)}">${esc(c||'(none)')} \u00b7 ${by[c]} photo${by[c]>1?'s':''}</option>`).join(''):'<option value="">No photos yet</option>';
+  if(cs.includes(cur))sel.value=cur;else if(cs.includes($('center').value))sel.value=$('center').value;mvSum();$('mvAsk').hidden=true}
+function mvSum(){const f=$('mvFrom').value,t=$('mvTo').value.trim(),n=metas().filter(p=>p.center===f).length,ex=metas().filter(p=>p.center===t).length;
+  $('mvSum').textContent=!/^\d{4}$/.test(t)?'Type the 4-digit center number to move them to.':t===f?'Pick a different center number.':`${n} photo${n>1?'s':''}: ${f}-xxxxxx \u2192 ${t}-xxxxxx`+(ex?` (center ${t} already has ${ex} photo${ex>1?'s':''}; they stay, and these are added)`:'');
+  $('mvGo').disabled=!(/^\d{4}$/.test(t)&&t!==f&&n)}
+$('mvFrom').addEventListener('change',mvSum);$('mvTo').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);mvSum();$('mvAsk').hidden=true});
+$('mvGo').addEventListener('click',()=>{const f=$('mvFrom').value,t=$('mvTo').value.trim(),n=metas().filter(p=>p.center===f).length;
+  $('mvAskT').textContent=`Move ${n} photo${n>1?'s':''} from center ${f} to center ${t}? The OneDrive files move to the ${t} folder and are renamed on the next sync.`;$('mvAsk').hidden=false});
+$('mvNo').addEventListener('click',()=>{$('mvAsk').hidden=true});
+$('mvYes').addEventListener('click',async()=>{$('mvAsk').hidden=true;const f=$('mvFrom').value,t=$('mvTo').value.trim();if(!/^\d{4}$/.test(t)||t===f)return;
+  const ms=metas().filter(p=>p.center===f);
+  /* a group (same item, same set) that already exists at the new center gets the next set number there */
+  const serMap={},used={};metas().filter(p=>p.center===t).forEach(p=>{(used[p.sk]=used[p.sk]||new Set()).add(p.ser)});
+  for(const m of ms){const k=m.sk+'|'+m.ser;if(serMap[k]!==undefined)continue;const u=used[m.sk]||(used[m.sk]=new Set());let s=m.ser;if(u.has(s)){s=Math.max(0,...u)+1}u.add(s);serMap[k]=s}
+  /* details and main-photo choices follow the photos */
+  for(const k in serMap){const [sk,ser]=[k.slice(0,k.lastIndexOf('|')),+k.slice(k.lastIndexOf('|')+1)],d=getDet(f,sk,ser);if(d){setDet(t,sk,serMap[k],d);pref.set(dKey(f,sk,ser),'')}}
+  const gts=new Set(ms.map(m=>m.gts));gts.forEach(g=>{const v=pref.get('main.'+f+'|'+g,'');if(v){pref.set('main.'+t+'|'+g,v);pref.set('main.'+f+'|'+g,'')}});
+  let n=0;for(const m of ms){const p=await get(m.id);if(!p)continue;markChanged(p);p.center=t;p.ser=serMap[m.sk+'|'+m.ser]??p.ser;await put(p);n++}
+  if($('center').value===f){$('center').value=t;try{$('center').dispatchEvent(new Event('input'))}catch(e){}}
+  if(armed&&armed.sk){armed=null;try{drawArm()}catch(e){}}
+  toast(`Moved ${n} photo${n>1?'s':''} to center ${t}`);mvDraw();updNet();sync()});
 function drawCounts(){const ctr=$('center').value,ps=metas().filter(p=>p.center===ctr);
   CATS.forEach(c=>{const el=$('n'+c.k),s=GP(ps.filter(p=>p.cat===c.k),queue.filter(j=>j.k===c.k||(c.k==='A'&&j.asset)).length);el.textContent=s;el.setAttribute('aria-label',s?s.replace('/',' groups, ')+' photos':'')})}
 
@@ -1347,7 +1377,7 @@ const metaFields=p=>{const d=getDet(p.center,p.sk,p.ser)||{};return{assetName:d.
 /* ---------- sheets ---------- */
 function open(id){$(id).classList.add('open')}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.sheet').classList.remove('open')));
-$('setBtn').addEventListener('click',()=>{updNet();odDraw();drawAiSet();open('set')});
+$('setBtn').addEventListener('click',()=>{updNet();odDraw();drawAiSet();mvDraw();open('set')});
 
 let filt='all',shown=[],scope='ctr',gNew=true,gName=false;
 /* photo groups: every photo with the same photo ID (center + time of the group's first photo) */
