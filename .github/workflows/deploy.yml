@@ -41,6 +41,7 @@ jobs:
               -H "X-Deploy-Token: $DEPLOY_TOKEN" "$@" "https://$HOST/receive.php" || true)
             echo "HTTP $CODE: $(head -c 200 reply.txt)"; grep -iE '^(server|location|content-type|content-length):' headers.txt || true; }
           echo "1) small test post"; post -d ping=1
+          echo "1b) server check"; post -d ping=diag
           echo "2) app upload"; post -F index=@index.html -F sw=@sw.js
           if grep -q '^OK' reply.txt; then echo "Installed."; exit 0; fi
           echo "Not installed: receive.php did not confirm"; exit 1
