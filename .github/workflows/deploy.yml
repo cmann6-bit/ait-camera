@@ -2,7 +2,7 @@ name: Deploy to camera.bigairnetworks.com
 on:
   push:
     branches: [main]
-    paths: [index.html, sw.js]
+    paths: [index.html, sw.js, .github/workflows/deploy.yml]
   workflow_dispatch:
 jobs:
   deploy:
@@ -30,6 +30,13 @@ jobs:
             exit 1
           fi
           echo "$HOST -> $IP"
+          R="--resolve $HOST:443:$IP"
+          show(){ echo "--- $1"; curl -sS -o b.txt -D h.txt -w 'HTTP %{http_code}\n' $R "${@:2}" || true; grep -iE '^(server|content-type|content-length|location):' h.txt || true; head -c 300 b.txt; echo; }
+          show "GET (should say: Not found, receiver is working)" "https://$HOST/receive.php"
+          show "POST, no code (should say: Forbidden)" -X POST -d x=1 "https://$HOST/receive.php"
+          show "POST, code, no files (should say: missing index.html)" -H "X-Deploy-Token: $DEPLOY_TOKEN" -d x=1 "https://$HOST/receive.php"
+          show "POST, code, small test file (should say: missing sw.js)" -H "X-Deploy-Token: $DEPLOY_TOKEN" -F index=@README.md "https://$HOST/receive.php"
+          echo "--- real upload"
           for ip in "$IP"; do
             echo "Trying $ip"
             CODE=$(curl -sS -o reply.txt -D headers.txt -w '%{http_code}' --retry 2 --retry-delay 5 --resolve "$HOST:443:$ip" \
