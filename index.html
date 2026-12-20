@@ -349,7 +349,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v85';
+const VER='camera v86';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -581,7 +581,7 @@ async function pump(){
     try{if(j.blob!=='fail')data=await toData(j.blob)}catch(e){}
     queue.shift();
     if(!data){toast('One photo didn\u2019t save \u2014 try again');continue}
-    try{const sp=await save(j.k,{data,thumb:j.thumb},j.ts,j.label,j.sk,j.ser,j.gts);if(aiNeedsPick(sp))aiQ.push(sp.id);if(j.asset)await save('A',{data,thumb:j.thumb},j.ts+1,j.asset,j.sk,j.ser,j.gts);n++}catch(e){toast('Phone storage is full \u2014 sync or remove photos')}
+    try{const sp=await save(j.k,{data,thumb:j.thumb},j.ts,j.label,j.sk,j.ser,j.gts);if(aiNeedsPick(sp))(aiQ.push(sp.id),aiQAt[sp.id]=Date.now());if(j.asset)await save('A',{data,thumb:j.thumb},j.ts+1,j.asset,j.sk,j.ser,j.gts);n++}catch(e){toast('Phone storage is full \u2014 sync or remove photos')}
   }}finally{pumping=false}
   if(n)toast(armed&&armed.label?`Saved \u00b7 ${armed.label}`:'Photo saved');
   drawCounts();drawArm();if(!queue.length){updNet();aiWork().then(()=>sync());}
@@ -626,7 +626,7 @@ function drawPend(){
   el.hidden=false;
   el.innerHTML=!(tg.ait||tg.od)
     ?`<b>${pend} photo${pend>1?'s':''} only on this phone.</b> Sync isn\u2019t set up yet \u2014 tap to open Settings.`
-    :`<b>${pend} photo${pend>1?'s':''} waiting to sync${syncProg?' \u00b7 '+syncProg:''}.</b> Keep the app open to finish. If you close it, nothing is lost \u2014 they\u2019re saved on this phone and sync next time you open the app${navigator.onLine?'':' with a signal'}.`;
+    :`<b>${pend} photo${pend>1?'s':''} waiting to sync${syncProg?' \u00b7 '+syncProg:''}.</b> Keep the app open to finish. If you close it, nothing is lost \u2014 they\u2019re saved on this phone and sync next time you open the app${navigator.onLine?'':' with a signal'}.`+(pref.get('syncErr','')?`<br><span style="color:#ff8a8a">Last sync problem: ${esc(pref.get('syncErr',''))} \u2014 tap to try again.</span>`:'');
 }
 $('pend').addEventListener('click',()=>{const tg=targets();if(!(tg.ait||tg.od)){odDraw();open('set')}else{sync();toast(navigator.onLine?'Syncing\u2026':'No signal \u2014 will sync when online')}});
 addEventListener('beforeunload',e=>{if(queue.length||(!$('pend').hidden&&!$('pend').textContent.includes('only on'))){e.preventDefault();e.returnValue=''}});
@@ -770,14 +770,19 @@ async function odDeletes(){for(let pass=0;pass<5;pass++){const q=odDelQ();if(!q.
     }catch(e){left.push(d)}}
   const key=d=>JSON.stringify(d),done=new Set(q.map(key)),added=odDelQ().filter(d=>!done.has(key(d)));
   pref.set('odDel',JSON.stringify(left.concat(added)));if(!added.length||left.length)return}}
+let syncErr='';const aiQAt={};
 async function sync(){
+  const now=Date.now();queue.forEach(j=>{if(!j.blob&&now-j.ts>30000)j.blob='fail'});if(queue.length&&queue[0].blob)pump();
   const url=pref.get('url',''),tg=targets();if((!tg.ait&&!tg.od)||!navigator.onLine||syncing||queue.length)return;syncing=true;
   try{
     if(tg.od)await odDeletes();
     const todo=metas().filter(p=>!p.synced);let i=0;
+    let fails=0;syncErr='';
     for(const m of todo){
       if(queue.length)break;   /* taking photos comes first; sync picks up again after */
-      if(aiQ.includes(m.id)&&aiOn()&&navigator.onLine)continue;   /* wait for AI to file it */
+      /* wait for AI to file it, but never more than 2 minutes */
+      if(aiQ.includes(m.id)&&aiOn()&&navigator.onLine&&Date.now()-(aiQAt[m.id]||0)<120000)continue;
+      try{
       syncProg=`sending ${++i} of ${todo.length}`;drawPend();
       const p=await get(m.id);if(!p)continue;
       const blob=await metaBlob(p);
@@ -787,8 +792,10 @@ async function sync(){
       const r=await fetch(url,{method:'POST',body:fd});if(!r.ok)throw new Error(r.status);
       p.aitDone=true;}
       p.synced=(!tg.ait||p.aitDone)&&(!tg.od||p.odDone);if(p.synced)p.reup=false;await put(p);updNet();
+      }catch(e){if(e.message==='signin'){syncErr='Sign in to OneDrive again in Settings';break}
+        fails++;syncErr=(e&&e.message)||String(e);console.warn(e);if(fails>=3)break}
     }
-  }catch(e){if(e.message!=='signin')console.warn(e)}finally{syncing=false;syncProg='';updNet()}
+  }catch(e){syncErr=(e&&e.message)||String(e);console.warn(e)}finally{syncing=false;syncProg='';pref.set('syncErr',syncErr);if(!syncErr)pref.set('syncOk',String(Date.now()));updNet()}
 }
 function updNet(){drawCounts();drawPend();
   const ps=metas(),pend=ps.filter(p=>!p.synced).length,on=navigator.onLine,tg=targets(),url=tg.ait||tg.od;
@@ -829,7 +836,7 @@ function drawSrc(){if(camOn()&&attOn())pref.set('srcCam','0');
 async function attachFiles(files){
   if(!armed||!files.length)return;const a={...armed};let n=0;toast(`Adding ${files.length} photo${files.length>1?'s':''}\u2026`);
   for(const f of files){try{const img=await toImg(f),ts=Date.now();if(!armed.gts)armed.gts=ts;
-    const sp=await save(a.cat,img,ts,a.label,a.sk,a.ser,armed.gts);if(aiNeedsPick(sp))aiQ.push(sp.id);
+    const sp=await save(a.cat,img,ts,a.label,a.sk,a.ser,armed.gts);if(aiNeedsPick(sp))(aiQ.push(sp.id),aiQAt[sp.id]=Date.now());
     if(a.asset)await save('A',img,ts+1,a.asset,a.sk,a.ser,armed.gts);n++;await new Promise(r=>setTimeout(r,5))}catch(e){toast('Phone storage is full \u2014 sync or remove photos');break}}
   if(n){toast(`${n} photo${n>1?'s':''} attached`);buzz()}
   drawCounts();drawArm();updNet();aiWork().then(()=>sync());
@@ -868,9 +875,10 @@ function frame(max){const v=$('vid');if(!live||!v.videoWidth)return null;const r
 async function aiCall(imgs,text,maxTok){
   const key=pref.get('aiKey','');if(!key)throw new Error('add your API key in Settings');if(!navigator.onLine)throw new Error('no connection');
   const content=[...imgs.map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}})),{type:'text',text:text+'\nAnswer with JSON only, no other text.'}];
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),45000);
+  const r=await fetch('https://api.anthropic.com/v1/messages',{signal:ac.signal,method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
     body:JSON.stringify({model:pref.get('aiModel',AI_MODELS[0][1]),max_tokens:Math.max(2000,maxTok||0),messages:[{role:'user',content}]})});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error?.message||('error '+r.status));
+  const j=await r.json().catch(()=>({}));clearTimeout(to);if(!r.ok)throw new Error(j.error?.message||('error '+r.status));
   /* read the JSON out of the reply even if it comes wrapped in text or a code block */
   const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text||'').join('\n').trim();
   const a=t.indexOf('{'),b=t.lastIndexOf('}');
