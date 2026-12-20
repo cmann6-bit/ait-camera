@@ -394,7 +394,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v117';
+const VER='camera v118';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1324,7 +1324,8 @@ function tile(p,opts={}){const src=p.thumb,d=new Date(p.ts);
   return`<div class="ph" data-id="${esc(p.id)}" style="--c:var(--${p.cat})"><button class="op" aria-label="View photo">${src?`<img src="${src}" alt="" loading="lazy">`:'<span class="nf">Tap to view</span>'}</button><span class="tg">${p.cat}</span>${opts.star!==undefined?`<button class="mn${opts.star?' on':''}" aria-label="${opts.star?'Main photo':'Make this the main photo'}">${opts.star?'\u2605 Main':'\u2606'}</button>`:''}<span class="st">${p.synced?'Synced':'Waiting'}</span><button class="x" aria-label="Delete photo">\u2715</button><span class="cap">${p.label?esc(p.label)+'<br>':''}${esc(fname(p).split(' ')[0])} \u00b7 ${d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>`}
 function drawGal(){
   const ctr=$('center').value,all=metas(),nc=all.filter(p=>p.center===ctr).length;
-  if(!ctr)scope='all';
+  /* only the current center's photos (all centers only when no center is entered) */
+  scope=ctr?'ctr':'all';
   $('scope').innerHTML=(ctr?`<button class="tab" data-s="ctr" aria-pressed="${scope==='ctr'}">Center ${esc(ctr)} \u00b7 ${nc}</button>`:'')+`<button class="tab" data-s="all" aria-pressed="${scope==='all'}">All centers \u00b7 ${all.length}</button>`;
   const ps=scope==='ctr'?all.filter(p=>p.center===ctr):all;
   $('tabs').innerHTML=[{k:'all',n:'All'},...CATS].map(c=>{const n=c.k==='all'?ps.length:ps.filter(p=>p.cat===c.k).length;return`<button class="tab" data-f="${c.k}" aria-pressed="${filt===c.k}">${c.n} ${n}</button>`}).join('');
@@ -1337,7 +1338,7 @@ function drawGal(){
   const groups=new Map();show.forEach(p=>{const k=gKey(p);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});
   if(openGrp&&!groups.has(openGrp))openGrp='';
   delArm=false;
-  $('scope').hidden=$('tabs').hidden=$('sortT').hidden=$('gq').hidden=!!openGrp;$('grid').classList.toggle('names',!openGrp&&gName);
+  $('scope').hidden=true;$('tabs').hidden=$('sortT').hidden=$('gq').hidden=!!openGrp;$('grid').classList.toggle('names',!openGrp&&gName);
   $('sortT').innerHTML=`<button class="tab" data-o="new" aria-pressed="${gNew}">\ud83d\udd52 Newest first</button><button class="tab" data-o="name" aria-pressed="${gName}">\ud83d\udd24 By name</button>`;$('gBack').hidden=!openGrp;$('galT').textContent=openGrp?'Photo group':'Photos';
   if(openGrp){
     const g=groups.get(openGrp).sort((a,b)=>(a.seq||0)-(b.seq||0)||a.ts-b.ts),m=mainOf(openGrp,g);shown=g;
