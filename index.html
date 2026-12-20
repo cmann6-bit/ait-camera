@@ -62,6 +62,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #center::placeholder{color:var(--mut);letter-spacing:0;font-weight:400}
 #center.bad{border-color:#e04b4b;background:#e04b4b22}
 .pill#net{margin-left:auto}
+#netSync.sy{color:#ffd60a;font-weight:700}
+#netSync.er{color:#ff453a;font-weight:700}
+.pill#net.tap{cursor:pointer;text-decoration:underline;text-decoration-color:#ffffff40;text-underline-offset:3px}
 #ver{font-size:10px;color:var(--mut);margin-left:-4px;align-self:flex-end;padding-bottom:4px}
 #ver.new{color:#fff;border:1.5px solid #ff3b30;border-radius:999px;padding:1px 5px;font-weight:700;cursor:pointer}
 .pill{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}
@@ -391,7 +394,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v116';
+const VER='camera v117';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -773,14 +776,19 @@ $('pick').addEventListener('cancel',()=>{if(armed&&armed.aiName){pendingCat=null
 
 /* ---------- waiting-to-sync notice ---------- */
 let syncProg='';
-function drawPend(){
+/* the sync notice no longer pops up: the count next to Online turns yellow while syncing, red on a problem, and goes away when done; tap it for the Sync status window */
+function drawNet(){const pend=metas().filter(p=>!p.synced).length,on=navigator.onLine,tg=targets(),url=tg.ait||tg.od,err=!!pref.get('syncErr','');
+  $('net').classList.toggle('on',on);
+  $('netTxt').innerHTML=(on?'Online':'Offline')+(pend?` \u00b7 <span id="netSync" class="${!url?'':err?'er':'sy'}">${pend} ${url?'to sync':'on phone'}</span>`:'');
+  $('net').setAttribute('role',pend?'button':'');$('net').classList.toggle('tap',!!pend)}
+function drawPend(){drawNet();
   const pend=metas().filter(p=>!p.synced).length,tg=targets(),el=$('pend');
-  if(!pend){el.hidden=true;return}
-  el.hidden=false;
+  el.hidden=true;if(!pend)return;
   el.innerHTML=!(tg.ait||tg.od)
     ?`<b>${pend} photo${pend>1?'s':''} only on this phone.</b> Sync isn\u2019t set up yet \u2014 tap to open Settings.`
     :`<b>${pend} photo${pend>1?'s':''} waiting to sync${syncProg?' \u00b7 '+syncProg:''}.</b> Keep the app open to finish. If you close it, nothing is lost \u2014 they\u2019re saved on this phone and sync next time you open the app${navigator.onLine?'':' with a signal'}.`+(pref.get('syncErr','')?`<br><span style="color:#ff8a8a">Last sync problem: ${esc(pref.get('syncErr',''))} \u2014 tap to see what\u2019s wrong.</span>`:'')+`<br><u>Tap for details</u>`;
 }
+$('net').addEventListener('click',()=>{if(!metas().some(p=>!p.synced))return;const tg=targets();if(!(tg.ait||tg.od)){odDraw();open('set')}else{synDraw();$('syn').hidden=false;sync()}});
 $('pend').addEventListener('click',()=>{const tg=targets();if(!(tg.ait||tg.od)){odDraw();open('set')}else{synDraw();$('syn').hidden=false;sync()}});
 /* Sync status window: what is holding each photo back, the last error in plain words, and how to fix it */
 function synExplain(e){const s=String(e||''),n=+(s.match(/\b(\d{3})\b/)||[])[1];
@@ -987,8 +995,7 @@ async function sync(){
 }
 function updNet(){drawCounts();drawPend();
   const ps=metas(),pend=ps.filter(p=>!p.synced).length,on=navigator.onLine,tg=targets(),url=tg.ait||tg.od;
-  $('net').classList.toggle('on',on);
-  $('netTxt').textContent=(on?'Online':'Offline')+(pend?` \u00b7 ${pend} ${url?'to sync':'on phone'}`:'');
+  drawNet();
   $('stats').textContent=`${ps.length} photos on this phone, ${pend} not yet synced.`;
 }
 addEventListener('online',()=>{updNet();aiWork().then(()=>sync())});addEventListener('offline',updNet);
