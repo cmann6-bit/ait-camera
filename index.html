@@ -200,7 +200,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     </div>
     <div id="aiConf" hidden role="dialog" aria-label="Confirm asset"><div class="box"><h3 id="acT">AI thinks this is</h3><div class="acRow"><div id="acThumbs"></div><b id="acName"></b></div>
       <div id="acPicks"></div>
-      <button class="more" id="acMore">📷 Add another photo</button>
+      <button class="as" id="acDone" hidden>✓ Done</button><button class="more" id="acMore">📷 Add another photo</button>
       <input class="f" id="acQ" placeholder="Not right? Search the asset list" autocomplete="off" enterkeyhint="search">
       <div id="acList" class="asug"></div>
       <button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
@@ -366,7 +366,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v94';
+const VER='camera v95';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -555,12 +555,13 @@ async function aiGuess(k,ms){const its=items(k),names=its.map(i=>i.n);
     return [...new Set([...(r.picks||[]).map(x=>x&&x.name),r.name].filter(n=>n&&names.includes(n)))].slice(0,3)}
   catch(e){toast('AI naming didn\u2019t work: '+(e.message||e));return []}}
 async function aiReview(){const a=armed;if(!a||!a.aiName)return;const ms=aiSetOf(a);if(!ms.length)return;
+  if(a.chosen){aiShow(a.cat,ms,[a.chosen]);return}
   const gen=++aiRevGen,key=ms.map(m=>m.id).join(',');
   aiShow(a.cat,ms,null);
   let g=aiRevMemo.key===key?aiRevMemo.guesses:null;
   if(!g){g=await aiGuess(a.cat,ms);aiRevMemo={key,guesses:g}}
   if(gen===aiRevGen&&armed===a&&!$('aiConf').hidden)aiShow(a.cat,ms,g)}
-function aiShow(k,ms,guesses){const busy=guesses===null,guess=(guesses||[])[0]||'';
+function aiShow(k,ms,guesses){const busy=guesses===null,guess=(guesses||[])[0]||'',ch=armed&&armed.chosen;
   $('aiConf').style.setProperty('--ac',`var(--${k})`);$('acKeep').textContent=`Keep as ${catN(k)} (no name)`;$('acQ').placeholder=k==='A'?'Search the asset list':'Search the list';
   $('acT').textContent=busy?'\u2728 AI is looking\u2026':guess?'\u2728 AI thinks this is':k==='A'?'AI couldn\u2019t tell \u2014 which asset is it?':'AI couldn\u2019t tell \u2014 which one is it?';
   $('acThumbs').innerHTML=ms.slice().reverse().map(m=>m.thumb?`<img src="${m.thumb}" alt="">`:'').join('');
@@ -568,14 +569,21 @@ function aiShow(k,ms,guesses){const busy=guesses===null,guess=(guesses||[])[0]||
   $('acMore').textContent=camOn()?'\ud83d\udcf7 Add another photo':'\ud83d\udcce Add more photos';
   $('acPicks').innerHTML=busy?`<div class="busy">\u2728 Reading ${Math.min(ms.length,4)} photo${ms.length>1?'s':''}\u2026 or pick from the list below</div>`
     :guesses.map((n,i)=>`<button class="as${i?' alt':''}" data-pk="${esc(n)}">${i?'':'\u2713 '}${esc(n)}</button>`).join('');
-  if($('aiConf').hidden)$('acQ').value='';aiListDraw(k);$('aiConf').hidden=false}
+  if($('aiConf').hidden)$('acQ').value='';aiListDraw(k);
+  /* picked: stay here to add more photos; Done files them and goes back to the list */
+  $('acDone').hidden=!ch;$('acKeep').hidden=!!ch;
+  if(ch){$('acT').textContent='\u2713 Filed as';$('acPicks').innerHTML=`<div class="as alt" style="display:flex;align-items:center">${esc(ch)}</div>`;$('acQ').placeholder='Wrong? Search to change it';
+    $('acDone').textContent=`\u2713 Done \u00b7 ${ms.length} photo${ms.length>1?'s':''}`}
+  $('aiConf').hidden=false}
 function aiListDraw(k){const q=$('acQ').value.trim().toLowerCase(),qw=q.split(/[^a-z0-9]+/).filter(Boolean);
   const words=n=>n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const all=items(k),hits=qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):all;
   $('acList').innerHTML=hits.map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d&&k!=='A'?`<small>${esc(it.d)}</small>`:''}</button>`).join('')||'<div class="busy" style="padding:12px 14px">Nothing matches</div>'}
 $('acQ').addEventListener('input',()=>{if(armed)aiListDraw(armed.cat)});
-$('acPicks').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b)aiFile(b.dataset.pk)});
-$('acList').addEventListener('click',e=>{const b=e.target.closest('[data-an]');if(b)aiFile(b.dataset.an)});
+function aiChoose(n){const a=armed;if(!a)return;a.chosen=n;a.label=n;aiRevGen++;$('acQ').value='';aiShow(a.cat,aiSetOf(a),[n]);$('aiConf').querySelector('.box').scrollTop=0;toast('Picked '+n+' \u2014 add more photos or tap Done')}
+$('acPicks').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b)aiChoose(b.dataset.pk)});
+$('acList').addEventListener('click',e=>{const b=e.target.closest('[data-an]');if(b)aiChoose(b.dataset.an)});
+$('acDone').addEventListener('click',()=>{if(armed&&armed.chosen)aiFile(armed.chosen)});
 $('acKeep').addEventListener('click',()=>aiFile(''));
 /* add another photo: back to the camera bar; the page comes back after the photo */
 $('acMore').addEventListener('click',()=>{if(!armed)return;aiRevGen++;$('aiConf').hidden=true;
