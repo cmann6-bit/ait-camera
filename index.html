@@ -381,7 +381,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v105';
+const VER='camera v106';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -534,7 +534,10 @@ function drawPk(){
   else html=list.map(it=>row(it)).join('');
   $('pkl').innerHTML=html||'<div class="empty">Nothing matches. Tap \u201cQuick photos\u201d to shoot without picking.</div>';
 }
-function arm(k,label,asset,sk,ser,gts){armed={cat:k,label,asset:asset||'',sk:sk||'',ser:ser||0,gts:gts||0};$('pk').hidden=true;$('app').classList.remove('typing');drawArm();
+function arm(k,label,asset,sk,ser,gts){
+  /* a new photo group always starts on Full View (the first photo is the whole unit) */
+  {const g=grpOf(k,label),fv=g.find(x=>/full view/i.test(x.s));if(fv&&!asset&&!metas().some(p=>p.center===$('center').value&&p.sk===(sk||'')&&p.ser===(ser||0)&&sk))label=fv.n}
+  armed={cat:k,label,asset:asset||'',sk:sk||'',ser:ser||0,gts:gts||0};$('pk').hidden=true;$('app').classList.remove('typing');drawArm();
   /* camera off: go straight to the iPhone picker (Photo Library / Take Photo / Choose File), then back to the list */
   if(!camOn()){armed.flow=true;openAttach();return}
   toast(asset?`Saving to Licensing + Assets: ${asset}`:label?`Tap the bar to photograph ${label}`:`Tap the bar to take ${catN(k)} photos`);
