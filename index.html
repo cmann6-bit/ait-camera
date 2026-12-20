@@ -23,7 +23,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #adVq [data-q="Not VQ Compliant"][aria-pressed="true"]{background:#b3262e;border-color:#ff5a62;color:#fff}
 #adF .vq:has([data-q="VQ Compliant"][aria-pressed="true"]){border-color:#34d27a}
 #adF .vq:has([data-q="Not VQ Compliant"][aria-pressed="true"]){border-color:#ff5a62}
-#adSug{margin:6px 0 0;max-height:280px;overflow:auto;background:#14171c;border:1px solid var(--line);border-radius:12px}
+#adSug{margin:6px 0 0;max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#14171c;border:1px solid var(--line);border-radius:12px}
 #adSug[hidden]{display:none}
 #adSug button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
 #adSug button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
@@ -389,7 +389,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v108';
+const VER='camera v109';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1172,15 +1172,17 @@ function adSugDraw(){const el=$('adSug'),inp=$('ad_name');if(!el||!inp)return;
   const words=n=>n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const hits=(qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):all);
   if(hits.length===1&&hits[0].n===inp.value.trim()){el.hidden=true;return}
-  el.innerHTML=hits.length?hits.slice(0,60).map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d?`<small>${esc(it.d)}</small>`:''}</button>`).join('')+(hits.length>60?`<div class="more">${hits.length-60} more \u2014 keep typing</div>`:''):'<div class="more">No asset matches. You can keep your own name.</div>';
+  el.innerHTML=(hits.length>1?`<div class="more">${hits.length} match${hits.length>1?'es':''} \u2014 scroll to see them all, tap one to pick</div>`:'')+(hits.length?hits.slice(0,60).map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d?`<small>${esc(it.d)}</small>`:''}</button>`).join('')+(hits.length>60?`<div class="more">${hits.length-60} more \u2014 keep typing</div>`:''):'<div class="more">No asset matches. You can keep your own name.</div>');
   el.hidden=false}
 function adPickName(n){const inp=$('ad_name');inp.value=n;inp.classList.remove('bad','aichg');$('adSug').hidden=true;
   const dp=deptOf(n);if(dp){$('ad_dept').value=dp;const l=$('ad_loc');if(!l.value||l.value===l.dataset.auto){l.value=locFor(dp);l.dataset.auto=l.value}}
   const d=readDet();$('adVqBox').innerHTML=vqHtml(vqFor(n),d);if($('ad_vqc'))$('ad_vqc').value=d.vqComment||'';$('adT').textContent=n;markLoc()}
 document.addEventListener('focusin',e=>{if(e.target.id==='ad_name')adSugDraw()});
 document.addEventListener('input',e=>{if(e.target.id==='ad_name')adSugDraw()});
-document.addEventListener('focusout',e=>{if(e.target.id==='ad_name')setTimeout(()=>{if(document.activeElement?.closest?.('#adSug'))return;const el=$('adSug');if(el)el.hidden=true},250)});
-document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#adSug [data-an]');if(b){e.preventDefault();adPickName(b.dataset.an)}});
+/* the list stays open while you scroll it; only a real tap (no scrolling) picks a name; tapping anywhere else closes it */
+let sugIn=0;
+document.addEventListener('focusout',e=>{if(e.target.id==='ad_name')setTimeout(()=>{if(sugIn||document.activeElement?.closest?.('#adSug'))return;const el=$('adSug');if(el)el.hidden=true},250)});
+document.addEventListener('pointerdown',e=>{const el=$('adSug');if(!el||el.hidden)return;if(e.target.closest?.('#adSug')){sugIn=Date.now();return}sugIn=0;if(e.target.id!=='ad_name')el.hidden=true});
 document.addEventListener('click',e=>{const b=e.target.closest?.('#adSug [data-an]');if(b)adPickName(b.dataset.an)});
 function markLoc(){['loc','dept'].forEach(f=>{const v=$('ad_'+f)?.value;document.querySelectorAll(`#adF [data-for=${f}] .chip`).forEach(c=>c.classList.toggle('on',c.dataset.v===v))})}
 function onDept(){const l=$('ad_loc'),was=l.dataset.auto;$('ad_dept').classList.remove('bad');if(!l.value||l.value===was){l.value=locFor($('ad_dept').value.trim());l.dataset.auto=l.value}}
