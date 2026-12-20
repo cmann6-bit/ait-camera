@@ -98,6 +98,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #armNext[hidden]{display:none}
 #subs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
 #subs:empty{display:none}
+#subs .aiH{flex:1 1 100%;font-size:13px;font-weight:700;color:#fff;background:#000b;border-radius:10px;padding:6px 10px}
+#subs button.top{background:var(--c);color:#000;border-color:#fff}
 #subs button{flex:1 1 40%;min-height:48px;border-radius:12px;background:#000d;border:2px solid #ffffff40;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;text-align:center}
 #subs button[aria-pressed=true]{background:var(--c);border-color:#fff}
 #subs button i{font-style:normal;background:#2ecc71;color:#06210f;border-radius:999px;padding:1px 8px;font-size:12px}
@@ -367,7 +369,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v102';
+const VER='camera v103';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -470,6 +472,10 @@ function drawArm(){setFocus();
   const has=(armed.sk?setN:n)>0;armed.has=has;document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('lock',armed.cat===b.dataset.k&&!!LISTS[b.dataset.k]&&has));
   $('armX').hidden=!has||(needDet&&!detSaved);$('armX').classList.toggle('full',!!(needDet&&detSaved));$('armBack').hidden=has;$('armDet').textContent=needDet&&detSaved?'\ud83d\udcdd Edit details':'\ud83d\udcdd Details';
   const subs=grpOf(k,armed.label);
+  if(armed.aiName&&!armed.flow&&camOn()){const g=armed.inl;$('subs').innerHTML=!has?'':
+    `<div class="aiH">${g===null||g===undefined?'\u2728 AI is looking\u2026 keep taking photos':g.length?'\u2728 AI thinks this is \u2014 tap to pick':'\u2728 AI couldn\u2019t tell yet \u2014 take another photo or search'}</div>`+
+    (g||[]).map((n,i)=>`<button data-aipk="${esc(n)}"${i?'':' class="top"'}>${esc(n)}</button>`).join('')+`<button data-ailist="1">\ud83d\udd0e Search the list</button>`;
+    $('shoot').setAttribute('aria-label',`Take photo: ${catN(k)}`);return}
   $('subs').innerHTML=subs.length>1?subs.map(s=>{const c=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===s.n&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===s.n&&inSet(j)).length;
     return`<button data-sub="${esc(s.n)}" aria-pressed="${s.n===armed.label}">${esc(s.s)}${c?`<i>\u2713 ${c}</i>`:''}</button>`}).join(''):'';
   $('shoot').setAttribute('aria-label',`Take photo: ${armed.label||catN(k)}`);
@@ -540,11 +546,13 @@ $('pkFreeA').addEventListener('click',()=>{arm($('pk').dataset.k,'');armed.flow=
 function startDet(att){const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
   arm('A','','','A:free',ser);armed.free=true;drawArm();if(att){armed.flow=true;openAttach()}else toast('Take the photos, then tap \ud83d\udcdd Details')}
 /* With details + AI: take the first photo right away, AI shows what it thinks it is; picking one opens that asset to add photos and fill in details */
-$('pkDet').addEventListener('click',()=>{if(aiOn()&&quickSnap('A',true)){armed.detFlow=true;return}startDet(false)});
+$('pkDet').addEventListener('click',()=>{if(aiOn()){aiCamStart('A');armed.detFlow=true;return}startDet(false)});
 /* AI enabled (details off): take or attach the photos; when the set is done, AI picks which asset it is and the photos are filed under that name */
 function startAiName(att){const k=$('pk').dataset.k||'A',key=k==='A'?'A:free':k+':ai',c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===key).map(p=>p.ser))+1;
   arm(k,'','',key,ser);if(k==='A')armed.free=true;armed.aiName=true;drawArm();if(att){armed.flow=true;openAttach()}else toast(k==='A'?'Take a photo \u2014 AI will show what it thinks it is':'Take a photo \u2014 AI will show which one it is')}
-$('pkAi').addEventListener('click',()=>{if(quickSnap($('pk').dataset.k,true))return;startAiName(false)});
+/* Quick AI photo: open the camera page so you can see the item, take the first photo; AI's choices show above the shutter and update as you keep shooting */
+function aiCamStart(k){$('pk').dataset.k=k;startAiName(false);if(armed&&live&&$('vid').videoWidth&&ctrOk($('center').value))snap(k)}
+$('pkAi').addEventListener('click',()=>aiCamStart($('pk').dataset.k));
 $('pkAiA').addEventListener('click',()=>startAiName(true));
 const aiHold={};
 /* Quick AI photo: after each photo, a page shows AI's best matches and the whole list; more photos can be added from there */
@@ -557,7 +565,9 @@ async function aiGuess(k,ms){const its=items(k),names=its.map(i=>i.n);
     const r=await aiCall(imgs,ask+`\nGive your best 3 matches, most likely first. Return {"picks":[{"name":"exact item text","confidence":0 to 1}]}`);
     return [...new Set([...(r.picks||[]).map(x=>x&&x.name),r.name].filter(n=>n&&names.includes(n)))].slice(0,3)}
   catch(e){toast('AI naming didn\u2019t work: '+(e.message||e));return []}}
-async function aiReview(){const a=armed;if(!a||!a.aiName)return;const ms=aiSetOf(a);if(!ms.length)return;
+async function aiReview(full){const a=armed;if(!a||!a.aiName)return;const ms=aiSetOf(a);if(!ms.length)return;
+  if(!full&&!a.flow&&camOn()&&!a.chosen){const gen=++aiRevGen,key=ms.map(m=>m.id).join(',');a.inl=aiRevMemo.key===key?aiRevMemo.guesses:null;drawArm();
+    if(a.inl)return;const g=await aiGuess(a.cat,ms);if(gen!==aiRevGen||armed!==a)return;aiRevMemo={key,guesses:g};a.inl=g;drawArm();return}
   if(a.chosen){aiShow(a.cat,ms,[a.chosen]);return}
   const gen=++aiRevGen,key=ms.map(m=>m.id).join(',');
   aiShow(a.cat,ms,null);
@@ -644,13 +654,13 @@ $('pkq').addEventListener('focus',()=>$('app').classList.add('typing'));
 $('pkX').addEventListener('click',()=>{if(armed&&armed.quick){armed=null;drawArm()}$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');setFocus()});
 $('shoot').addEventListener('click',()=>{if(!armed)return;if(!camOn()){openAttach();return}shoot(armed.cat)});
 $('attBtn').addEventListener('click',e=>{e.stopPropagation();if(armed)openAttach()});
-$('subs').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b||!armed)return;armed.label=b.dataset.sub;drawArm()});
+$('subs').addEventListener('click',e=>{const p=e.target.closest('[data-aipk]');if(p&&armed){aiToItem(p.dataset.aipk);return}if(e.target.closest('[data-ailist]')&&armed){aiReview(true);return}const b=e.target.closest('[data-sub]');if(!b||!armed)return;armed.label=b.dataset.sub;drawArm()});
 $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(armed.cat,armed.label);if(nx){arm(armed.cat,nx.n,armed.asset,armed.sk,armed.ser);toast('Next: '+nx.s)}});
 /* Done: the set is complete; back to the full list (W and T go back to the main screen) */
 /* no photos yet: leave without a Done */
 $('armBack').addEventListener('click',()=>{const k=armed?.cat;disarm();if(k&&LISTS[k])openPk(k)});
 $('armX').addEventListener('click',()=>finishItem());
-function finishItem(){if(armed&&armed.aiName&&armed.has){aiReview();return}const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
+function finishItem(){if(armed&&armed.aiName&&armed.has){aiReview(true);return}const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
   if(a&&a.sk&&!a.aiName)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
   const back=()=>{if(k&&LISTS[k])openPk(k)};
   /* only Done leaves the item; the details page always returns to the camera bar */
