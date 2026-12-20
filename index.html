@@ -148,6 +148,17 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pkl .chev{font-size:16px;margin-left:4px}
 #pkl .gh.sub.done .n{background:#fff;color:#111}
 #pkl .ab{font-size:11px;font-weight:700;background:var(--A);color:#fff;border-radius:999px;padding:2px 8px}
+#syn{position:absolute;inset:0;z-index:7;background:#000c;display:grid;place-items:center;padding:16px}
+#syn[hidden]{display:none}
+#syn .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid #ff3b30;border-radius:16px;padding:16px}
+#syn.ok .box{border-color:#2ecc71}
+#syn h3{margin:0 0 8px;font-size:18px}
+#syn .it{background:#ffffff0d;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+#syn .it b{display:block;font-size:15px;margin-bottom:3px}
+#syn .it .fix{color:#7fe0a3;margin-top:4px}
+#syn .it code{font-size:12px;color:var(--mut);word-break:break-all}
+#syn .go,#syn .no{width:100%;min-height:48px;border-radius:12px;font-weight:700;margin-top:6px}
+#syn .go{background:#0a84ff}#syn .no{background:#ffffff14}
 #ask{position:absolute;inset:0;z-index:5;background:#000c;display:grid;place-items:center;padding:16px}
 #ask[hidden]{display:none}
 #ask .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid var(--c,var(--A));border-radius:16px;padding:16px}
@@ -207,6 +218,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <input class="f" id="acQ" placeholder="Not right? Search the asset list" autocomplete="off" enterkeyhint="search">
       <div id="acList" class="asug"></div>
       <button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
+    <div id="syn" hidden role="dialog" aria-label="Sync status"><div class="box"><div style="display:flex;align-items:center;gap:8px"><h3 id="synT" style="flex:1">Sync status</h3><button class="ib" id="synX" aria-label="Close">✕</button></div><div id="synB"></div><button class="go" id="synGo">↻ Try again now</button><button class="no" id="synSet">⚙︎ Open Settings</button></div></div>
     <div id="ask" hidden role="dialog" aria-label="Also save to Assets"><div class="box"><div style="display:flex;align-items:center;gap:8px"><h3 id="askT" style="flex:1">Already photographed</h3><button class="ib" id="askX" aria-label="Cancel">✕</button></div><p id="askItem"></p><div id="askList"></div><button class="no" id="askNo">No — Licensing only</button></div></div>
     <div id="flash"></div>
     <div id="toast"></div>
@@ -369,7 +381,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v104';
+const VER='camera v105';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -741,9 +753,40 @@ function drawPend(){
   el.hidden=false;
   el.innerHTML=!(tg.ait||tg.od)
     ?`<b>${pend} photo${pend>1?'s':''} only on this phone.</b> Sync isn\u2019t set up yet \u2014 tap to open Settings.`
-    :`<b>${pend} photo${pend>1?'s':''} waiting to sync${syncProg?' \u00b7 '+syncProg:''}.</b> Keep the app open to finish. If you close it, nothing is lost \u2014 they\u2019re saved on this phone and sync next time you open the app${navigator.onLine?'':' with a signal'}.`+(pref.get('syncErr','')?`<br><span style="color:#ff8a8a">Last sync problem: ${esc(pref.get('syncErr',''))} \u2014 tap to try again.</span>`:'');
+    :`<b>${pend} photo${pend>1?'s':''} waiting to sync${syncProg?' \u00b7 '+syncProg:''}.</b> Keep the app open to finish. If you close it, nothing is lost \u2014 they\u2019re saved on this phone and sync next time you open the app${navigator.onLine?'':' with a signal'}.`+(pref.get('syncErr','')?`<br><span style="color:#ff8a8a">Last sync problem: ${esc(pref.get('syncErr',''))} \u2014 tap to see what\u2019s wrong.</span>`:'')+`<br><u>Tap for details</u>`;
 }
-$('pend').addEventListener('click',()=>{const tg=targets();if(!(tg.ait||tg.od)){odDraw();open('set')}else{sync();toast(navigator.onLine?'Syncing\u2026':'No signal \u2014 will sync when online')}});
+$('pend').addEventListener('click',()=>{const tg=targets();if(!(tg.ait||tg.od)){odDraw();open('set')}else{synDraw();$('syn').hidden=false;sync()}});
+/* Sync status window: what is holding each photo back, the last error in plain words, and how to fix it */
+function synExplain(e){const s=String(e||''),n=+(s.match(/\b(\d{3})\b/)||[])[1];
+  if(/signin/i.test(s)||n===401)return['OneDrive sign-in expired','Open \u2699\ufe0f Settings and tap Sign in to OneDrive again (cmann6@outlook.com).',true];
+  if(n===403)return['OneDrive refused the upload','The account doesn\u2019t have permission for that folder. Sign out and back in to OneDrive in Settings. If it keeps happening, check the "AIT Photos" folder still exists and isn\u2019t shared read-only.',true];
+  if(n===507||/quota|storage/i.test(s))return['OneDrive is full','Free up space in OneDrive (or add storage), then tap Try again.',false];
+  if(n===429||n===503||n===502||n===504||n===500)return['OneDrive is busy right now','Nothing to fix \u2014 Microsoft is slowing uploads. Wait a minute and tap Try again; it also retries every 30 seconds.',false];
+  if(n===413)return['Photo too big to upload','Try again on Wi-Fi. If it still fails, delete and retake that photo.',false];
+  if(n===404)return['Upload address not found','The AIT upload link in Settings is wrong, or the OneDrive folder was moved. Check the AIT address in Settings, or sign in to OneDrive again.',true];
+  if(n===409)return['A file with that name is in the way','Tap Try again \u2014 the app overwrites it on the next try.',false];
+  if(/fetch|network|load failed|offline|abort|timeout|timed out/i.test(s))return['The connection dropped','Your signal or Wi-Fi cut out during the upload. Move to better signal or Wi-Fi and tap Try again.',false];
+  return['Upload failed','Tap Try again. If it keeps failing, take a screenshot of this window and send it to Claude.',false]}
+function synDraw(){const ps=metas().filter(p=>!p.synced),tg=targets(),ctr=$('center').value,out=[];let set=false;
+  const cnt=f=>ps.filter(f).length,pl=n=>`${n} photo${n>1?'s':''}`;
+  const held=p=>armed&&armed.aiName&&p.sk===armed.sk&&p.ser===armed.ser&&p.center===ctr;
+  const add=(t,why,fix,raw)=>out.push(`<div class="it"><b>${t}</b>${why}${fix?`<div class="fix">\u2192 ${fix}</div>`:''}${raw?`<div><code>${esc(raw)}</code></div>`:''}</div>`);
+  if(!navigator.onLine)add('No signal','This phone is offline.','Nothing to do \u2014 photos send on their own when you get signal or Wi-Fi.');
+  if(queue.length)add(`${pl(queue.length)} still saving`,'Photos you just took are being saved on the phone first.','Wait a few seconds.');
+  let n=cnt(held);if(n)add(`${pl(n)} waiting for you to pick what it is`,'These are the AI photos you\u2019re taking now. They don\u2019t sync until you pick a choice (or tap Done) so they get the right name.','Tap one of the AI choices above the camera button, or \ud83d\udd0e Search the list.');
+  n=cnt(p=>!held(p)&&aiQ.includes(p.id)&&aiOn());if(n)add(`${pl(n)} waiting for AI to name ${n>1?'them':'it'}`,'AI gets up to 2 minutes to pick the name, then they sync anyway.','Nothing to do.');
+  n=cnt(p=>!held(p)&&aiHold[p.id]);if(n)add(`${pl(n)} being filed`,'Waiting for you to confirm the AI pick.','Finish the AI choice window.');
+  const err=pref.get('syncErr','');
+  if(err){const [t,fix,needSet]=synExplain(err),at=+pref.get('syncErrAt','0'),ph=pref.get('syncErrP','');set=needSet;
+    add('\u26a0\ufe0f '+t,`${ph?`Photo: ${esc(ph)}<br>`:''}${at?'Happened at '+new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':''}`,fix,'Error: '+err)}
+  const rest=cnt(p=>!held(p)&&!aiQ.includes(p.id)&&!aiHold[p.id]);
+  if(rest&&!err&&navigator.onLine)add(`${pl(rest)} in line to send`,syncing?'Sending now'+(syncProg?' \u2014 '+syncProg:'')+'.':'They go out on the next sync (every 30 seconds).','');
+  if(tg.od&&!pref.get('odrt',''))set=true;
+  $('syn').classList.toggle('ok',!err);$('synT').textContent=!ps.length?'\u2713 Everything is synced':err?'Sync problem':'Sync status';
+  $('synB').innerHTML=out.join('')||'<div class="it"><b>\u2713 All photos are in OneDrive</b></div>';$('synSet').hidden=!set}
+$('synX').addEventListener('click',()=>{$('syn').hidden=true});
+$('synGo').addEventListener('click',()=>{pref.set('syncErr','');if(!navigator.onLine){toast('No signal \u2014 will sync when online');return}toast('Syncing\u2026');sync();setTimeout(()=>{if(!$('syn').hidden)synDraw()},300)});
+$('synSet').addEventListener('click',()=>{$('syn').hidden=true;odDraw();open('set')});
 addEventListener('beforeunload',e=>{if(queue.length||(!$('pend').hidden&&!$('pend').textContent.includes('only on'))){e.preventDefault();e.returnValue=''}});
 /* ---------- counts: photos saved on this phone for the current center number ---------- */
 function drawCounts(){const ctr=$('center').value,ps=metas().filter(p=>p.center===ctr);
@@ -910,9 +953,9 @@ async function sync(){
       p.aitDone=true;}
       p.synced=(!tg.ait||p.aitDone)&&(!tg.od||p.odDone);if(p.synced)p.reup=false;await put(p);updNet();
       }catch(e){if(e.message==='signin'){syncErr='Sign in to OneDrive again in Settings';break}
-        fails++;syncErr=(e&&e.message)||String(e);console.warn(e);if(fails>=3)break}
+        fails++;syncErr=(e&&e.message)||String(e);pref.set('syncErrP',fname(m));console.warn(e);if(fails>=3)break}
     }
-  }catch(e){syncErr=(e&&e.message)||String(e);console.warn(e)}finally{syncing=false;syncProg='';pref.set('syncErr',syncErr);if(!syncErr)pref.set('syncOk',String(Date.now()));updNet()}
+  }catch(e){syncErr=(e&&e.message)||String(e);console.warn(e)}finally{syncing=false;syncProg='';pref.set('syncErr',syncErr);pref.set('syncErrAt',syncErr?String(Date.now()):'');if(!syncErr)pref.set('syncOk',String(Date.now()));updNet();if(!$('syn').hidden)synDraw()}
 }
 function updNet(){drawCounts();drawPend();
   const ps=metas(),pend=ps.filter(p=>!p.synced).length,on=navigator.onLine,tg=targets(),url=tg.ait||tg.od;
