@@ -62,7 +62,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #center.bad{border-color:#e04b4b;background:#e04b4b22}
 .pill#net{margin-left:auto}
 #ver{font-size:10px;color:var(--mut);margin-left:-4px;align-self:flex-end;padding-bottom:4px}
-#ver.new{color:#fff;background:#d92d2d;border-radius:999px;padding:3px 7px;font-weight:800;font-size:11px;align-self:center;cursor:pointer}
+#ver.new{color:#fff;border:1.5px solid #ff3b30;border-radius:999px;padding:1px 5px;font-weight:700;cursor:pointer}
 .pill{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:#e04b4b}
 .on .dot{background:#2ecc71}
@@ -367,7 +367,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v99';
+const VER='camera v100';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -375,7 +375,7 @@ async function checkUpdate(){try{if(!navigator.onLine)return;
   const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const m=(await r.text()).match(/const VER='([^']+)'/);if(!m)return;
   const el=document.getElementById('ver');
-  if(verNum(m[1])>verNum(VER)){el.className='new';el.textContent=m[1].replace('camera ','')+' \u21bb';el.title='New version '+m[1]+' \u2014 tap to update';el.setAttribute('role','button')}}catch(e){}}
+  if(verNum(m[1])>verNum(VER)){el.className='new';el.textContent=m[1].replace('camera ','');el.title='New version '+m[1]+' \u2014 tap to update';el.setAttribute('role','button')}}catch(e){}}
 document.getElementById('ver').addEventListener('click',async()=>{if(!document.getElementById('ver').classList.contains('new'))return;
   try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.update()}catch(e){}
   location.reload()});
