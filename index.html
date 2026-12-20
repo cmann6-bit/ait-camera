@@ -382,6 +382,7 @@ textarea.f{resize:vertical;font:inherit}
     <button class="btn" id="adAi" style="width:100%;background:#6d4ad8">✨ Fill in with AI from the photos</button><div class="note" id="adSt"></div>
     <div id="adF"></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="adPhotos" style="flex:1">📷 Take photos first</button><button class="btn pri" id="adSave" style="flex:1">Save details</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="adX2" style="flex:1">✕ Exit</button></div>
   </div>
 </div>
 <div id="delAsk" hidden role="dialog" aria-label="Delete photos"><div class="box"><h3 id="daT">Delete this photo?</h3><p id="daP"></p><button class="btn" id="daLocal">Delete from phone only</button><div id="daYesBox" hidden><label for="daYes" style="margin:4px 0">Type <b>YES</b> to confirm</label><input class="f" id="daYes" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="YES"></div><button class="btn bad" id="daBoth">Delete here and in OneDrive</button><button class="btn" id="daNo">Keep</button></div></div>
@@ -439,7 +440,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v127';
+const VER='camera v128';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1335,7 +1336,8 @@ $('adPhotos').addEventListener('click',()=>{const d=readDet();d._saved=0;setDet(
 /* closing with unsaved changes asks first: Save changes, Exit without saving, or Keep editing */
 let detSnap='';
 const detDirty=()=>!!detCtx&&JSON.stringify(readDet())!==detSnap;
-$('adX').addEventListener('click',()=>{if(!detDirty()){closeDetForm();return}$('adLeave').hidden=false});
+const detExit=()=>{if(!detDirty()){closeDetForm();return}$('adLeave').hidden=false};
+$('adX').addEventListener('click',detExit);$('adX2').addEventListener('click',detExit);
 $('alSave').addEventListener('click',()=>{$('adLeave').hidden=true;saveDet()});
 $('alExit').addEventListener('click',()=>{$('adLeave').hidden=true;closeDetForm()});
 $('alKeep').addEventListener('click',()=>{$('adLeave').hidden=true});
