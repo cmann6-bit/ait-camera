@@ -30,10 +30,14 @@ jobs:
             exit 1
           fi
           echo "$HOST -> $IP"
-          REPLY=$(curl -fsS --retry 3 --retry-delay 5 --resolve "$HOST:443:$IP" \
-            -H "X-Deploy-Token: $DEPLOY_TOKEN" \
-            -F index=@index.html -F sw=@sw.js \
-            "https://$HOST/receive.php")
-          echo "Server replied: ${REPLY:0:300}"
-          # receive.php answers "OK camera vNN"; anything else means the request didn't reach it
-          case "$REPLY" in OK*) echo "Installed." ;; *) echo "Not installed: the reply did not come from receive.php"; exit 1 ;; esac
+          for ip in "$IP" 162.210.102.51; do
+            echo "Trying $ip"
+            CODE=$(curl -sS -o reply.txt -D headers.txt -w '%{http_code}' --retry 2 --retry-delay 5 --resolve "$HOST:443:$ip" \
+              -H "X-Deploy-Token: $DEPLOY_TOKEN" \
+              -F index=@index.html -F sw=@sw.js \
+              "https://$HOST/receive.php" || true)
+            echo "HTTP $CODE"; head -c 400 reply.txt; echo
+            grep -iE '^(server|location|content-type):' headers.txt || true
+            if grep -q '^OK' reply.txt; then echo "Installed."; exit 0; fi
+          done
+          echo "Not installed: receive.php did not confirm"; exit 1
