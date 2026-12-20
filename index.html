@@ -181,8 +181,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     </div>
     <div id="pk" hidden role="dialog" aria-label="Pick what to photograph">
       <div class="ph1"><h3 id="pkT"></h3><button class="ib" id="pkX" aria-label="Close list">✕</button></div>
-      <div class="qrow" id="qCam"><button class="free" id="pkFree">📷 Quick photos</button><button class="free det" id="pkDet" hidden></button></div>
-      <div class="qrow" id="qAtt" hidden><button class="free" id="pkFreeA">📎 Quick photos</button><button class="free det" id="pkDetA" hidden></button></div>
+      <div class="qrow" id="qCam"><button class="free" id="pkFree">📷 Quick photos</button><button class="free det" id="pkDet" hidden></button><button class="free det" id="pkAi" hidden></button></div>
+      <div class="qrow" id="qAtt" hidden><button class="free" id="pkFreeA">📎 Quick photos</button><button class="free det" id="pkDetA" hidden></button><button class="free det" id="pkAiA" hidden></button></div>
       <input class="f" id="pkq" placeholder="Search the list" autocomplete="off" aria-label="Search the list">
       <div id="pkl"></div>
     </div>
@@ -349,7 +349,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v86';
+const VER='camera v87';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -434,7 +434,7 @@ function drawArm(){setFocus();
   const k=armed.cat,ctr=$('center').value;el.hidden=false;el.style.setProperty('--c',`var(--${k})`);
   const inSet=p=>!armed.sk||(p.sk===armed.sk&&p.ser===armed.ser);
   const n=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===armed.label&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===armed.label&&inSet(j)).length;
-  $('armK').textContent=k;$('armL').textContent=armed.label||`${catN(k)} photos`;
+  $('armK').textContent=k;$('armL').textContent=armed.aiName?'\u2728 Asset \u2014 AI will name it':armed.label||`${catN(k)} photos`;
   $('armN').className=n?'':'hint';
   const ax=(armed.free?' \u00b7 with details':'')+(armed.sk&&!armed.free?` \u00b7 Set ${armed.ser}`:'')+(armed.asset?` \u00b7 + Assets: ${armed.asset}`:'');
   $('armN').textContent=(n?`${n} taken`:camOn()?(attOn()?'Tap here to take photos, or \ud83d\udcce to attach':'Tap here to take photos'):'Tap here to attach photos')+ax;
@@ -453,6 +453,7 @@ function drawArm(){setFocus();
 }
 function updDetBtn(){const k=$('pk').dataset.k,d=k==='A'&&detOn(),ai=aiOn()&&on('aiFill')?'<small>\u2728 AI enabled</small>':'';
   $('qCam').hidden=!camOn();$('qAtt').hidden=!attOn();
+  const an=k==='A'&&!detOn()&&aiOn();$('pkAi').hidden=$('pkAiA').hidden=!an;$('pkAi').innerHTML='\ud83d\udcf7 AI enabled<small>\u2728 AI names the asset</small>';$('pkAiA').innerHTML='\ud83d\udcce AI enabled<small>\u2728 AI names the asset</small>';
   $('pkDet').hidden=$('pkDetA').hidden=!d;$('pkDet').innerHTML='\ud83d\udcf7 With details'+ai;$('pkDetA').innerHTML='\ud83d\udcce With details'+ai}
 function openPk(k,keep){
   $('pk').style.setProperty('--c',`var(--${k})`);
@@ -505,6 +506,22 @@ $('pkFreeA').addEventListener('click',()=>{arm($('pk').dataset.k,'');armed.flow=
 function startDet(att){const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
   arm('A','','','A:free',ser);armed.free=true;drawArm();if(att){armed.flow=true;openAttach()}else toast('Take the photos, then tap \ud83d\udcdd Details')}
 $('pkDet').addEventListener('click',()=>startDet(false));
+/* AI enabled (details off): take or attach the photos; when the set is done, AI picks which asset it is and the photos are filed under that name */
+function startAiName(att){const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
+  arm('A','','','A:free',ser);armed.free=true;armed.aiName=true;drawArm();if(att){armed.flow=true;openAttach()}else toast('Take the photos, then tap Done \u2014 AI will name the asset')}
+$('pkAi').addEventListener('click',()=>startAiName(false));
+$('pkAiA').addEventListener('click',()=>startAiName(true));
+const aiHold={};
+async function aiNameSet(c,sk,ser){const ms=metas().filter(p=>p.center===c&&p.sk===sk&&p.ser===ser&&p.cat==='A');if(!ms.length)return;
+  ms.forEach(m=>aiHold[m.id]=Date.now());
+  try{const imgs=[];for(const m of ms.slice(0,4)){const p=await get(m.id);if(p)imgs.push(await shrink(p.data,1024,.85))}
+    const names=items('A').map(i=>i.n);
+    const r=await aiCall(imgs,`These photos show one piece of body shop equipment. Some may be sideways. Which ONE asset type from this list is it (exact text)?\n${names.join('\n')}\nReturn {"name":"exact text from the list","confidence":0 to 1}`);
+    if(r.name&&names.includes(r.name)){for(const m of ms){const p=await get(m.id);if(!p)continue;markChanged(p);p.label=r.name;await put(p)}
+      toast(`\u2728 AI named ${ms.length} photo${ms.length>1?'s':''}: ${r.name}`);drawCounts()}
+    else toast('AI couldn\u2019t tell which asset this is \u2014 photos kept as Assets')}
+  catch(e){toast('AI naming didn\u2019t work: '+(e.message||e))}
+  finally{ms.forEach(m=>delete aiHold[m.id]);updNet();sync()}}
 $('pkDetA').addEventListener('click',()=>startDet(true));
 const gA={},openG=new Set();let gACtr='',focusG='';
 const grpOf=(k,n)=>{const it=items(k).find(x=>x.n===n);return it&&it.g&&it.s?items(k).filter(x=>x.g===it.g):[]};
@@ -545,8 +562,8 @@ $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(arme
 /* no photos yet: leave without a Done */
 $('armBack').addEventListener('click',()=>{const k=armed?.cat;disarm();if(k&&LISTS[k])openPk(k)});
 $('armX').addEventListener('click',()=>finishItem());
-function finishItem(){const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
-  if(a&&a.sk)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
+function finishItem(){const a=armed,k=a?.cat;disarm();if(a&&a.aiName&&a.has)aiNameSet($('center').value,a.sk,a.ser);$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
+  if(a&&a.sk&&!a.aiName)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
   const back=()=>{if(k&&LISTS[k])openPk(k)};
   /* only Done leaves the item; the details page always returns to the camera bar */
   back()}
@@ -782,6 +799,8 @@ async function sync(){
       if(queue.length)break;   /* taking photos comes first; sync picks up again after */
       /* wait for AI to file it, but never more than 2 minutes */
       if(aiQ.includes(m.id)&&aiOn()&&navigator.onLine&&Date.now()-(aiQAt[m.id]||0)<120000)continue;
+      if(aiHold[m.id]&&Date.now()-aiHold[m.id]<120000)continue;
+      if(armed&&armed.aiName&&m.sk===armed.sk&&m.ser===armed.ser&&m.center===$('center').value)continue;   /* still taking this AI set */
       try{
       syncProg=`sending ${++i} of ${todo.length}`;drawPend();
       const p=await get(m.id);if(!p)continue;
@@ -840,7 +859,7 @@ async function attachFiles(files){
     if(a.asset)await save('A',img,ts+1,a.asset,a.sk,a.ser,armed.gts);n++;await new Promise(r=>setTimeout(r,5))}catch(e){toast('Phone storage is full \u2014 sync or remove photos');break}}
   if(n){toast(`${n} photo${n>1?'s':''} attached`);buzz()}
   drawCounts();drawArm();updNet();aiWork().then(()=>sync());
-  if(n&&armed&&armed.flow){const done=()=>{const dn=(getDet($('center').value,a.sk,a.ser)||{}).name,t=a.sk==='A:free'&&dn?dn:titleOf(a.cat,a.label,a.asset);finishItem();setTimeout(()=>toast(`${n} photo${n>1?'s':''} added to ${t}`),60)};
+  if(n&&armed&&armed.flow){const done=()=>{const dn=(getDet($('center').value,a.sk,a.ser)||{}).name,t=a.sk==='A:free'&&dn?dn:titleOf(a.cat,a.label,a.asset);finishItem();if(!a.aiName)setTimeout(()=>toast(`${n} photo${n>1?'s':''} added to ${t}`),60);else toast(`${n} photo${n>1?'s':''} added \u00b7 \u2728 AI is naming the asset\u2026`)};
     /* asset details on: fill them in first; saving finishes the item, closing without saving stays on the bar */
     if(detOn()&&isAsset(armed)&&armed.sk&&!(getDet($('center').value,armed.sk,armed.ser)||{})._saved)openDet(armed,'edit',()=>{if(armed&&(getDet($('center').value,armed.sk,armed.ser)||{})._saved)done()});
     else done()}}
