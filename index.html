@@ -57,6 +57,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 <style>
 #app{position:fixed;top:0;left:0;right:0;height:var(--h,100dvh);display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
 @media (orientation:landscape){#app{grid-template-columns:1fr auto;grid-template-rows:auto 1fr}#top{grid-column:1/-1}#pad{grid-row:2;grid-column:2;grid-template-columns:repeat(2,var(--s));align-content:center;padding:8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) 10px}}
+#ctrSug{position:fixed;z-index:40;left:calc(10px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));width:min(300px,80vw);max-height:60vh;overflow:auto;-webkit-overflow-scrolling:touch;background:#14171c;border:3px solid #0a84ff;border-radius:14px;box-shadow:0 8px 30px #000a}
+#ctrSug[hidden]{display:none}
+#ctrSug .hd{padding:8px 12px;font-size:13px;color:var(--mut)}
+#ctrSug button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;padding:12px 14px;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:17px}
+#ctrSug button b{font-size:20px;letter-spacing:.08em;min-width:4.5ch}
+#ctrSug button small{color:var(--mut);font-size:13px}
+#ctrSug button.on{background:#0a84ff33}
 #top{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));background:#000a;z-index:2}
 #center{width:7.5ch;flex:none;text-align:center;letter-spacing:.08em;font-weight:700;background:#ffffff14;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
 #center::placeholder{color:var(--mut);letter-spacing:0;font-weight:400}
@@ -224,6 +231,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <button class="ib" id="galBtn" aria-label="Open gallery">Photos</button>
     <button class="ib" id="setBtn" aria-label="Open settings">⚙</button><span id="ver"></span>
   </div>
+  <div id="ctrSug" hidden role="listbox" aria-label="Centers with photos"></div>
   <div id="view">
     <video id="vid" playsinline muted autoplay></video>
     <button id="pend" hidden></button>
@@ -425,7 +433,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v125';
+const VER='camera v126';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -882,6 +890,16 @@ $('mvYes').addEventListener('click',async()=>{$('mvAsk').hidden=true;const f=$('
   if($('center').value===f){$('center').value=t;try{$('center').dispatchEvent(new Event('input'))}catch(e){}}
   if(armed&&armed.sk){armed=null;try{drawArm()}catch(e){}}
   toast(`Moved ${n} photo${n>1?'s':''} to center ${t}`);mvDraw();updNet();sync()});
+/* center number: tap the box to pick a center you've already photographed, or just type a new number */
+function ctrSugDraw(){const el=$('ctrSug'),inp=$('center');const by={},last={};metas().forEach(p=>{if(!p.center)return;by[p.center]=(by[p.center]||0)+1;last[p.center]=Math.max(last[p.center]||0,p.mt||p.ts)});
+  const q=inp.value.trim(),cs=Object.keys(by).filter(c=>!q||c.startsWith(q)||q.length===4).sort((a,b)=>last[b]-last[a]);
+  if(!Object.keys(by).length){el.hidden=true;return}
+  el.innerHTML=`<div class="hd">${q.length===4&&!by[q]?`${esc(q)} is a new center \u2014 tap \u2713 Done on the keyboard, or pick one below`:cs.length?'Pick a center, or type a new number':'New center \u2014 keep typing'}</div>`+cs.map(c=>`<button type="button" data-ctr="${esc(c)}" class="${c===q?'on':''}"><b>${esc(c)}</b><small>${by[c]} photo${by[c]>1?'s':''} \u00b7 last ${new Date(last[c]).toLocaleDateString([], {month:'short',day:'numeric'})}</small></button>`).join('');
+  const r=inp.getBoundingClientRect();el.style.top=(r.bottom+6)+'px';el.style.left=r.left+'px';el.hidden=false}
+$('center').addEventListener('focus',ctrSugDraw);$('center').addEventListener('input',()=>{if(document.activeElement===$('center'))ctrSugDraw()});
+$('center').addEventListener('blur',()=>setTimeout(()=>{$('ctrSug').hidden=true},200));
+$('ctrSug').addEventListener('pointerdown',e=>e.preventDefault());
+$('ctrSug').addEventListener('click',e=>{const b=e.target.closest('[data-ctr]');if(!b)return;const inp=$('center');inp.value=b.dataset.ctr;inp.dispatchEvent(new Event('input'));$('ctrSug').hidden=true;inp.blur()});
 function drawCounts(){const ctr=$('center').value,ps=metas().filter(p=>p.center===ctr);
   CATS.forEach(c=>{const el=$('n'+c.k),s=GP(ps.filter(p=>p.cat===c.k),queue.filter(j=>j.k===c.k||(c.k==='A'&&j.asset)).length);el.textContent=s;el.setAttribute('aria-label',s?s.replace('/',' groups, ')+' photos':'')})}
 
