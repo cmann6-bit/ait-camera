@@ -33,15 +33,18 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #camPickBox[hidden]{display:none}
 #aiConf{position:absolute;inset:0;z-index:6;background:#000c;display:grid;place-items:center;padding:16px}
 #aiConf[hidden]{display:none}
-#aiConf .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid var(--A);border-radius:16px;padding:16px}
+#aiConf .box{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--bg);border:3px solid var(--ac);border-radius:16px;padding:16px}
 #aiConf h3{margin:0 0 10px;font-size:18px}
 #aiConf .acRow{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-#aiConf .acRow img{width:84px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#222}
-#aiConf .acRow b{font-size:18px}
-#aiConf .as{width:100%;min-height:52px;border-radius:12px;background:var(--A);font-weight:700;margin-bottom:10px;font-size:16px}
-#aiConf .as.alt{background:transparent;border:2px solid var(--A)}
+#aiConf #acThumbs{display:flex;gap:6px;overflow-x:auto;flex:none;max-width:60%}
+#aiConf #acThumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#222}
+#aiConf .more{width:100%;min-height:48px;border-radius:12px;background:#ffffff14;border:2px dashed var(--ac);font-weight:700;margin:2px 0 10px;font-size:16px}
+#aiConf .busy{padding:10px 0 12px;color:var(--mut)}
+#aiConf .acRow b{font-size:15px;color:var(--mut)}
+#aiConf .as{width:100%;min-height:52px;border-radius:12px;background:var(--ac);font-weight:700;margin-bottom:10px;font-size:16px}
+#aiConf .as.alt{background:transparent;border:2px solid var(--ac)}
 #aiConf .as{text-align:left;padding:0 16px}
-#aiConf #acList{margin:6px 0 10px;max-height:240px;overflow:auto;background:#14171c;border:1px solid var(--line);border-radius:12px}
+#aiConf #acList{margin:6px 0 10px;max-height:42vh;overflow:auto;background:#14171c;border:1px solid var(--line);border-radius:12px}
 #aiConf #acList:empty{display:none}
 #aiConf #acList button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
 #aiConf #acList button small{display:block;color:var(--mut);font-size:12px}
@@ -194,8 +197,9 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <input class="f" id="pkq" placeholder="Search the list" autocomplete="off" aria-label="Search the list">
       <div id="pkl"></div>
     </div>
-    <div id="aiConf" hidden role="dialog" aria-label="Confirm asset"><div class="box"><h3 id="acT">AI thinks this is</h3><div class="acRow"><img id="acImg" alt=""><b id="acName"></b></div>
+    <div id="aiConf" hidden role="dialog" aria-label="Confirm asset"><div class="box"><h3 id="acT">AI thinks this is</h3><div class="acRow"><div id="acThumbs"></div><b id="acName"></b></div>
       <div id="acPicks"></div>
+      <button class="more" id="acMore">📷 Add another photo</button>
       <input class="f" id="acQ" placeholder="Not right? Search the asset list" autocomplete="off" enterkeyhint="search">
       <div id="acList" class="asug"></div>
       <button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
@@ -361,7 +365,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v90';
+const VER='camera v91';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -458,7 +462,7 @@ function drawArm(){setFocus();
 }
 function updDetBtn(){const k=$('pk').dataset.k,d=k==='A'&&detOn(),ai=aiOn()&&on('aiFill')?'<small>\u2728 AI enabled</small>':'';
   $('qCam').hidden=!camOn();$('qAtt').hidden=!attOn();
-  const an=aiOn()&&!!LISTS[k]&&(k!=='A'||!detOn()),sub=k==='A'?'AI names the asset':'AI picks the photo type';$('pkAi').hidden=$('pkAiA').hidden=!an;$('pkAi').innerHTML=`\ud83d\udcf7 AI enabled<small>\u2728 ${sub}</small>`;$('pkAiA').innerHTML=`\ud83d\udcce AI enabled<small>\u2728 ${sub}</small>`;
+  const an=aiOn()&&!!LISTS[k]&&(k!=='A'||!detOn()),sub=k==='A'?'AI names the asset':'AI picks the photo type';$('pkAi').hidden=$('pkAiA').hidden=!an;$('pkAi').innerHTML=`\ud83d\udcf7 Quick AI photo<small>\u2728 ${sub}</small>`;$('pkAiA').innerHTML=`\ud83d\udcce Quick AI photo<small>\u2728 ${sub}</small>`;
   $('pkDet').hidden=$('pkDetA').hidden=!d;$('pkDet').innerHTML='\ud83d\udcf7 With details'+ai;$('pkDetA').innerHTML='\ud83d\udcce With details'+ai}
 function openPk(k,keep){
   $('pk').style.setProperty('--c',`var(--${k})`);
@@ -496,7 +500,6 @@ function drawPk(){
         head+=`<button class="asb sel" data-g="${esc(g)}" data-chg="1"><span class="t">${ch?'Asset: '+esc(ch):'Licensing only'}<small>Tap to change \u00b7 pick the photo below</small></span></button>`}
       return head+its.map(it=>row(it,it.s)).join('')}).join('')}
   else html=list.map(it=>row(it)).join('');
-  html=sugHtml(k)+html;
   $('pkl').innerHTML=html||'<div class="empty">Nothing matches. Tap \u201cQuick photos\u201d to shoot without picking.</div>';
 }
 function arm(k,label,asset,sk,ser,gts){armed={cat:k,label,asset:asset||'',sk:sk||'',ser:ser||0,gts:gts||0};$('pk').hidden=true;$('app').classList.remove('typing');drawArm();
@@ -513,43 +516,55 @@ function startDet(att){const c=$('center').value,ser=Math.max(0,...metas().filte
 $('pkDet').addEventListener('click',()=>startDet(false));
 /* AI enabled (details off): take or attach the photos; when the set is done, AI picks which asset it is and the photos are filed under that name */
 function startAiName(att){const k=$('pk').dataset.k||'A',key=k==='A'?'A:free':k+':ai',c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===key).map(p=>p.ser))+1;
-  arm(k,'','',key,ser);if(k==='A')armed.free=true;armed.aiName=true;drawArm();if(att){armed.flow=true;openAttach()}else toast('Take the photos, then tap Done \u2014 AI will work out what it is')}
+  arm(k,'','',key,ser);if(k==='A')armed.free=true;armed.aiName=true;drawArm();if(att){armed.flow=true;openAttach()}else toast(k==='A'?'Take a photo \u2014 AI will show what it thinks it is':'Take a photo \u2014 AI will show which one it is')}
 $('pkAi').addEventListener('click',()=>startAiName(false));
 $('pkAiA').addEventListener('click',()=>startAiName(true));
 const aiHold={};
-async function aiNameSet(c,sk,ser,k='A'){const ms=metas().filter(p=>p.center===c&&p.sk===sk&&p.ser===ser&&p.cat===k);if(!ms.length)return;
-  ms.forEach(m=>aiHold[m.id]=Infinity);   /* hold syncing until the name is confirmed */
-  const its=items(k),names=its.map(i=>i.n);let guesses=[];
-  toast(k==='A'?'\u2728 AI is naming the asset\u2026':'\u2728 AI is working out the photo type\u2026');
-  try{const imgs=[];for(const m of ms.slice(0,4)){const p=await get(m.id);if(p)imgs.push(await shrink(p.data,1024,.85))}
+/* Quick AI photo: after each photo, a page shows AI's best matches and the whole list; more photos can be added from there */
+let aiRevGen=0,aiRevMemo={key:'',guesses:[]};
+const aiSetOf=a=>metas().filter(p=>p.center===$('center').value&&p.sk===a.sk&&p.ser===a.ser&&p.cat===a.cat).sort((x,y)=>x.ts-y.ts);
+async function aiGuess(k,ms){const its=items(k),names=its.map(i=>i.n);
+  try{const imgs=[];for(const m of ms.slice(-4)){const p=await get(m.id);if(p)imgs.push(await shrink(p.data,1024,.85))}
     const ask=k==='A'?`These photos show one piece of body shop equipment. Some may be sideways. Which ONE asset type from this list is it (exact text)?\n${names.join('\n')}`
       :`These photos are for a body shop "${LIST_TITLE[k]}" checklist. Some may be sideways. Which ONE item from this list do they show? (An "Information Tag" or "Inspection Tag" is a close-up of a data plate, label or tag; a "Full View" shows the whole unit.) Use the exact item text before the " \u2014 ".\n${its.map(i=>i.n+(i.d?' \u2014 '+i.d:'')).join('\n')}`;
     const r=await aiCall(imgs,ask+`\nGive your best 3 matches, most likely first. Return {"picks":[{"name":"exact item text","confidence":0 to 1}]}`);
-    guesses=[...new Set([...(r.picks||[]).map(x=>x&&x.name),r.name].filter(n=>n&&names.includes(n)))].slice(0,3)}
-  catch(e){toast('AI naming didn\u2019t work: '+(e.message||e))}
-  const pick=await aiConfirm(guesses,ms[0].thumb||'',k);
+    return [...new Set([...(r.picks||[]).map(x=>x&&x.name),r.name].filter(n=>n&&names.includes(n)))].slice(0,3)}
+  catch(e){toast('AI naming didn\u2019t work: '+(e.message||e));return []}}
+async function aiReview(){const a=armed;if(!a||!a.aiName)return;const ms=aiSetOf(a);if(!ms.length)return;
+  const gen=++aiRevGen,key=ms.map(m=>m.id).join(',');
+  aiShow(a.cat,ms,null);
+  let g=aiRevMemo.key===key?aiRevMemo.guesses:null;
+  if(!g){g=await aiGuess(a.cat,ms);aiRevMemo={key,guesses:g}}
+  if(gen===aiRevGen&&armed===a&&!$('aiConf').hidden)aiShow(a.cat,ms,g)}
+function aiShow(k,ms,guesses){const busy=guesses===null,guess=(guesses||[])[0]||'';
+  $('aiConf').style.setProperty('--ac',`var(--${k})`);$('acKeep').textContent=`Keep as ${catN(k)} (no name)`;$('acQ').placeholder=k==='A'?'Search the asset list':'Search the list';
+  $('acT').textContent=busy?'\u2728 AI is looking\u2026':guess?'\u2728 AI thinks this is':k==='A'?'AI couldn\u2019t tell \u2014 which asset is it?':'AI couldn\u2019t tell \u2014 which one is it?';
+  $('acThumbs').innerHTML=ms.slice().reverse().map(m=>m.thumb?`<img src="${m.thumb}" alt="">`:'').join('');
+  $('acName').textContent=`${ms.length} photo${ms.length>1?'s':''}`;
+  $('acMore').textContent=camOn()?'\ud83d\udcf7 Add another photo':'\ud83d\udcce Add more photos';
+  $('acPicks').innerHTML=busy?`<div class="busy">\u2728 Reading ${Math.min(ms.length,4)} photo${ms.length>1?'s':''}\u2026 or pick from the list below</div>`
+    :guesses.map((n,i)=>`<button class="as${i?' alt':''}" data-pk="${esc(n)}">${i?'':'\u2713 '}${esc(n)}</button>`).join('');
+  if($('aiConf').hidden)$('acQ').value='';aiListDraw(k);$('aiConf').hidden=false}
+function aiListDraw(k){const q=$('acQ').value.trim().toLowerCase(),qw=q.split(/[^a-z0-9]+/).filter(Boolean);
+  const words=n=>n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const all=items(k),hits=qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):all;
+  $('acList').innerHTML=hits.map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d&&k!=='A'?`<small>${esc(it.d)}</small>`:''}</button>`).join('')||'<div class="busy" style="padding:12px 14px">Nothing matches</div>'}
+$('acQ').addEventListener('input',()=>{if(armed)aiListDraw(armed.cat)});
+$('acPicks').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b)aiFile(b.dataset.pk)});
+$('acList').addEventListener('click',e=>{const b=e.target.closest('[data-an]');if(b)aiFile(b.dataset.an)});
+$('acKeep').addEventListener('click',()=>aiFile(''));
+/* add another photo: back to the camera bar; the page comes back after the photo */
+$('acMore').addEventListener('click',()=>{if(!armed)return;aiRevGen++;$('aiConf').hidden=true;
+  if(!camOn()){armed.flow=true;openAttach()}else if(!live)shoot(armed.cat);else toast('Take another photo')});
+async function aiFile(pick){const a=armed;if(!a)return;aiRevGen++;$('aiConf').hidden=true;
+  const c=$('center').value,k=a.cat,sk=a.sk,ser=a.ser,ms=aiSetOf(a);ms.forEach(m=>aiHold[m.id]=Infinity);   /* hold syncing until filed */
+  disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];if(LISTS[k])openPk(k);
   try{if(pick){/* file under the chosen item: its own photo set, same photo ID */
       let nsk=sk,nser=ser;if(k!=='A'){nsk=skOf(k,pick,'')||sk;if(nsk!==sk)nser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===nsk).map(p=>p.ser))+1}
       for(const m of ms){const p=await get(m.id);if(!p)continue;if(p.label!==pick||p.sk!==nsk){markChanged(p);p.label=pick;p.sk=nsk;p.ser=nser;await put(p)}}
-      toast(`${ms.length} photo${ms.length>1?'s':''} filed as ${pick}`);drawCounts()}
+      toast(`${ms.length} photo${ms.length>1?'s':''} filed as ${pick}`);drawCounts();if(!$('pk').hidden)drawPk()}
     else toast(`Kept as ${catN(k)}`)}
   finally{ms.forEach(m=>delete aiHold[m.id]);updNet();sync()}}
-/* ask: is the AI's pick right? Yes / pick another from the list / keep unnamed */
-function aiConfirm(guesses,thumb,k='A'){if(!Array.isArray(guesses))guesses=guesses?[guesses]:[];const guess=guesses[0]||'';return new Promise(res=>{
-  $('aiConf').style.setProperty('--A',`var(--${k})`);$('acKeep').textContent=`Keep as ${catN(k)} (no name)`;$('acQ').placeholder=k==='A'?'Not right? Search the asset list':'Not right? Search the list';
-  const done=v=>{$('aiConf').hidden=true;$('acKeep').onclick=null;$('acPicks').onclick=null;$('acList').onclick=null;$('acQ').oninput=null;res(v)};
-  $('acT').textContent=guess?'\u2728 AI thinks this is':k==='A'?'AI couldn\u2019t tell \u2014 which asset is it?':'AI couldn\u2019t tell \u2014 which one is it?';
-  $('acName').textContent=guess?'Tap the right one:':'Pick from the list';$('acImg').src=thumb||'';$('acImg').hidden=!thumb;
-  $('acPicks').innerHTML=guesses.map((n,i)=>`<button class="as${i?' alt':''}" data-pk="${esc(n)}">${i?'':'\u2713 '}${esc(n)}</button>`).join('');$('acQ').value='';
-  $('acPicks').onclick=e=>{const b=e.target.closest('[data-pk]');if(b)done(b.dataset.pk)};
-  const draw=()=>{const q=$('acQ').value.trim().toLowerCase(),qw=q.split(/[^a-z0-9]+/).filter(Boolean);
-    const words=n=>n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    const all=items(k),hits=qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):(guess?[]:all);
-    $('acList').innerHTML=hits.slice(0,60).map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d?`<small>${esc(it.d)}</small>`:''}</button>`).join('')};
-  $('acQ').oninput=draw;draw();
-  $('acKeep').onclick=()=>done('');
-  $('acList').onclick=e=>{const b=e.target.closest('[data-an]');if(b)done(b.dataset.an)};
-  $('aiConf').hidden=false})}
 $('pkDetA').addEventListener('click',()=>startDet(true));
 const gA={},openG=new Set();let gACtr='',focusG='';
 const grpOf=(k,n)=>{const it=items(k).find(x=>x.n===n);return it&&it.g&&it.s?items(k).filter(x=>x.g===it.g):[]};
@@ -590,7 +605,7 @@ $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(arme
 /* no photos yet: leave without a Done */
 $('armBack').addEventListener('click',()=>{const k=armed?.cat;disarm();if(k&&LISTS[k])openPk(k)});
 $('armX').addEventListener('click',()=>finishItem());
-function finishItem(){const a=armed,k=a?.cat;disarm();if(a&&a.aiName&&a.has)aiNameSet($('center').value,a.sk,a.ser,k);$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
+function finishItem(){if(armed&&armed.aiName&&armed.has){aiReview();return}const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
   if(a&&a.sk&&!a.aiName)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
   const back=()=>{if(k&&LISTS[k])openPk(k)};
   /* only Done leaves the item; the details page always returns to the camera bar */
@@ -629,7 +644,7 @@ async function pump(){
     try{const sp=await save(j.k,{data,thumb:j.thumb},j.ts,j.label,j.sk,j.ser,j.gts);if(aiNeedsPick(sp))(aiQ.push(sp.id),aiQAt[sp.id]=Date.now());if(j.asset)await save('A',{data,thumb:j.thumb},j.ts+1,j.asset,j.sk,j.ser,j.gts);n++}catch(e){toast('Phone storage is full \u2014 sync or remove photos')}
   }}finally{pumping=false}
   if(n)toast(armed&&armed.label?`Saved \u00b7 ${armed.label}`:'Photo saved');
-  drawCounts();drawArm();if(!queue.length){updNet();aiWork().then(()=>sync());}
+  drawCounts();drawArm();if(!queue.length){updNet();aiWork().then(()=>sync());if(n&&armed&&armed.aiName)aiReview()}
 }
 async function save(k,img,when,label,sk,ser,gts){
   const ts=when||Date.now(),id=ts.toString(36)+Math.random().toString(36).slice(2,6);
@@ -654,8 +669,9 @@ $('pad').addEventListener('click',e=>{
 });
 $('pick').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f||!pendingCat)return;
-  const k=pendingCat;pendingCat=null;await saveA(k,await toImg(f));toast(catN(k)+' photo saved');buzz();drawCounts();drawArm();updNet();sync();
+  const k=pendingCat;pendingCat=null;await saveA(k,await toImg(f));toast(catN(k)+' photo saved');buzz();drawCounts();drawArm();updNet();sync();if(armed&&armed.aiName)aiReview();
 });
+$('pick').addEventListener('cancel',()=>{if(armed&&armed.aiName){pendingCat=null;if(armed.has)aiReview();else{const k=armed.cat;disarm();if(LISTS[k])openPk(k)}}});
 
 /* ---------- waiting-to-sync notice ---------- */
 let syncProg='';
@@ -880,6 +896,7 @@ async function attachFiles(files){
     if(a.asset)await save('A',img,ts+1,a.asset,a.sk,a.ser,armed.gts);n++;await new Promise(r=>setTimeout(r,5))}catch(e){toast('Phone storage is full \u2014 sync or remove photos');break}}
   if(n){toast(`${n} photo${n>1?'s':''} attached`);buzz()}
   drawCounts();drawArm();updNet();aiWork().then(()=>sync());
+  if(n&&armed&&armed.aiName){aiReview();return}
   if(n&&armed&&armed.flow){const done=()=>{const dn=(getDet($('center').value,a.sk,a.ser)||{}).name,t=a.sk==='A:free'&&dn?dn:titleOf(a.cat,a.label,a.asset);finishItem();if(!a.aiName)setTimeout(()=>toast(`${n} photo${n>1?'s':''} added to ${t}`),60);else toast(`${n} photo${n>1?'s':''} added \u00b7 \u2728 AI is naming the asset\u2026`)};
     /* asset details on: fill them in first; saving finishes the item, closing without saving stays on the bar */
     if(detOn()&&isAsset(armed)&&armed.sk&&!(getDet($('center').value,armed.sk,armed.ser)||{})._saved)openDet(armed,'edit',()=>{if(armed&&(getDet($('center').value,armed.sk,armed.ser)||{})._saved)done()});
@@ -889,7 +906,7 @@ let attOpening=false;
 function openAttach(){if(attOpening)return;if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return}
   attOpening=true;setTimeout(()=>attOpening=false,300);const i=$('attIn');i.value='';i.click()}
 /* picker closed without photos: in the picker flow, go back to the list */
-$('attIn').addEventListener('cancel',()=>{attOpening=false;if(armed&&armed.flow&&!armed.has){const k=armed.cat;disarm();if(LISTS[k])openPk(k)}});
+$('attIn').addEventListener('cancel',()=>{attOpening=false;if(armed&&armed.aiName&&armed.has){aiReview();return}if(armed&&armed.flow&&!armed.has){const k=armed.cat;disarm();if(LISTS[k])openPk(k)}});
 
 /* --- settings --- */
 function drawAiSet(){
