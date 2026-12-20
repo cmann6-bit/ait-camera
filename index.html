@@ -391,7 +391,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v114';
+const VER='camera v115';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -1220,7 +1220,18 @@ async function saveDet(){const x=detCtx;if(!x)return;const d=readDet();
   d._saved=1;if(x.ai)d._ai=1;{const v=vqFor(d.name||x.name);if(v&&d.vq){d.vqNum=v.num;d.vqStd=v.std}}setDet(x.c,x.sk,x.ser,d);
   pref.set('locs',JSON.stringify([d.loc,...recentLocs().filter(l=>l!==d.loc)].slice(0,6)));
   /* photos already synced are sent again so their metadata carries the details */
-  for(const m of metas().filter(p=>p.center===x.c&&p.sk===x.sk&&p.ser===x.ser)){const p=await get(m.id);if(!p)continue;markChanged(p);if(x.sk==='A:free'&&p.cat==='A')p.label=d.name;await put(p)}
+  /* the asset name changed: rename the asset photos to match (file name + OneDrive file), and file the group under the new name */
+  const grp=metas().filter(p=>p.center===x.c&&p.sk===x.sk&&p.ser===x.ser);
+  const ren=grp.some(p=>p.cat==='A'&&p.label!==d.name);let nsk=x.sk,nser=x.ser;
+  if(ren&&x.sk.startsWith('A:')){nsk=skOf('A',d.name,'')||('A:'+d.name);
+    if(nsk!==x.sk){nser=Math.max(0,...metas().filter(p=>p.center===x.c&&p.sk===nsk).map(p=>p.ser))+1;setDet(x.c,nsk,nser,d);pref.set(dKey(x.c,x.sk,x.ser),'');}}
+  for(const m of grp){const p=await get(m.id);if(!p)continue;markChanged(p);
+    if(p.cat==='A'&&p.label!==d.name)p.label=d.name;
+    if(nsk!==x.sk&&p.sk===x.sk){p.sk=nsk;p.ser=nser}
+    await put(p)}
+  if(nsk!==x.sk&&armed&&armed.sk===x.sk&&armed.ser===x.ser){armed.sk=nsk;armed.ser=nser;armed.label=d.name}
+  else if(ren&&armed&&armed.sk===x.sk&&armed.ser===x.ser&&armed.cat==='A')armed.label=d.name;
+  if(ren){const na=grp.filter(p=>p.cat==='A').length;toast(`Renamed ${na} photo${na>1?'s':''} to ${d.name}`)}
   closeDetForm();toast('Asset details saved');updNet();sync();if(armed)drawArm()}
 function closeDetForm(){const x=detCtx;detCtx=null;$('adet').hidden=true;if(x&&x.after)x.after()}
 $('adSave').addEventListener('click',saveDet);
