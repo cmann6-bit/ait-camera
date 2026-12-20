@@ -84,6 +84,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #shoot .lb{white-space:normal}
 #armL,#armN{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #shoot .lb small#armN{display:-webkit-box}
+#armN.tip{-webkit-line-clamp:3;color:#fff;opacity:.92}
 #shoot .sh{flex:none;width:54px;height:54px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 3px #fff6 inset}
 #shoot .sh svg{width:28px;height:28px}
 #shootW{position:relative;flex:1 1 100%;display:flex}
@@ -401,7 +402,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v119';
+const VER='camera v120';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -496,8 +497,11 @@ function drawArm(){setFocus();
   const n=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===armed.label&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===armed.label&&inSet(j)).length;
   $('armK').textContent=k;$('armL').textContent=armed.aiName?(k==='A'?'\u2728 Asset \u2014 AI will name it':`\u2728 ${catN(k)} \u2014 AI will pick the type`):armed.label||`${catN(k)} photos`;
   $('armN').className=n?'':'hint';
-  const ax=(armed.free?' \u00b7 with details':'')+(armed.sk&&!armed.free?` \u00b7 Set ${armed.ser}`:'')+(armed.asset?` \u00b7 + Assets: ${armed.asset}`:'');
-  $('armN').textContent=(n?`${n} taken`:camOn()?(attOn()?'Tap here to take photos, or \ud83d\udcce to attach':'Tap here to take photos'):'Tap here to attach photos')+ax;
+  /* checklist photos (Licensing, Center, Hero...) show what to photograph instead of the set number */
+  const tip=k!=='A'&&armed.label?((items(k).find(x=>x.n===armed.label)||{}).d||''):'';
+  const ax=(armed.free?' \u00b7 with details':'')+(armed.sk&&!armed.free&&k==='A'?` \u00b7 Set ${armed.ser}`:'')+(armed.asset?` \u00b7 + Assets: ${armed.asset}`:'');
+  $('armN').textContent=tip?(n?`${n} taken \u00b7 `:'')+tip+ax:(n?`${n} taken`:camOn()?(attOn()?'Tap here to take photos, or \ud83d\udcce to attach':'Tap here to take photos'):'Tap here to attach photos')+ax;
+  $('armN').classList.toggle('tip',!!tip);
   /* Details button only once this photo group has at least one photo */
   const setN=armed.sk?metas().filter(p=>p.center===ctr&&p.sk===armed.sk&&p.ser===armed.ser).length+queue.filter(j=>j.sk===armed.sk&&j.ser===armed.ser).length:0;
   const needDet=detOn()&&isAsset(armed)&&armed.sk&&setN>0,detSaved=needDet&&!!(getDet(ctr,armed.sk,armed.ser)||{})._saved;
