@@ -51,6 +51,9 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #shoot .lb small#armN{display:-webkit-box}
 #shoot .sh{flex:none;width:54px;height:54px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 3px #fff6 inset}
 #shoot .sh svg{width:28px;height:28px}
+#shoot .att{flex:none;width:54px;height:54px;border-radius:50%;background:#000;border:2px solid var(--c);display:grid;place-items:center;color:#fff}
+#shoot .att svg{width:26px;height:26px}
+#shoot .att[hidden],#shoot .sh[hidden]{display:none}
 #arm{flex-wrap:wrap}
 #shoot{flex:1 1 100%!important}
 #armNext,#armX,#armDet{flex:1 1 0!important;min-height:50px}
@@ -156,7 +159,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <button id="pend" hidden></button>
     <div id="arm" hidden>
       <div id="subs"></div>
-      <button id="shoot"><span class="bd" id="armK"></span><span class="lb"><span id="armL"></span><small id="armN"></small></span><span class="sh" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></span></button>
+      <button id="shoot"><span class="bd" id="armK"></span><span class="lb"><span id="armL"></span><small id="armN"></small></span><span class="att" id="attBtn" role="button" aria-label="Attach photos from the library" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></span><span class="sh" id="camBtn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></span></button>
       <button id="armNext" hidden>Next ›</button><button id="armDet" hidden>📝 Details</button><button id="armBack" hidden>‹ Back</button><button id="armX" aria-label="Done with this item">✓ Done</button>
     </div>
     <div id="pk" hidden role="dialog" aria-label="Pick what to photograph">
@@ -172,7 +175,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   </div>
   <div id="pad"></div>
 </div>
-<input type="file" id="pick" accept="image/*" capture="environment" hidden>
+<input type="file" id="pick" accept="image/*" capture="environment" hidden><input type="file" id="attIn" accept="image/*" multiple hidden>
 <input type="file" id="pickMany" accept="image/*" multiple hidden>
 
 <style>
@@ -287,7 +290,11 @@ textarea.f{resize:vertical;font:inherit}
 <div class="sheet" id="set" role="dialog" aria-label="Settings">
   <div class="sh"><h2>Settings</h2><button class="ib" data-close aria-label="Close">✕</button></div>
   <div class="sb">
-    <h3 style="margin:4px 0 0;font-size:16px">OneDrive</h3>
+    <h3 style="margin:4px 0 0;font-size:16px">Photo sources</h3>
+    <label class="sw"><input type="checkbox" id="srcCam"> 📷 Camera: take photos with the live camera</label>
+    <label class="sw"><input type="checkbox" id="srcAtt"> 📎 Attach: add photos from the photo library</label>
+    <div class="note">At least one has to be on. Both buttons show on the camera bar when both are on.</div>
+    <h3 style="margin:22px 0 0;font-size:16px">OneDrive</h3>
     <label for="odfolder">OneDrive folder</label>
     <input class="f" id="odfolder" placeholder="AIT Photos" autocomplete="off">
     <div class="note">Photos go to <b id="odEx">AIT Photos/1794/Assets/</b>, one folder per center number and category. Use / for a folder inside a folder, e.g. Work/Centers/Photos.</div>
@@ -324,7 +331,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v73';
+const VER='camera v74';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -412,7 +419,7 @@ function drawArm(){setFocus();
   $('armK').textContent=k;$('armL').textContent=armed.label||`${catN(k)} photos`;
   $('armN').className=n?'':'hint';
   const ax=(armed.free?' \u00b7 with details':'')+(armed.sk&&!armed.free?` \u00b7 Set ${armed.ser}`:'')+(armed.asset?` \u00b7 + Assets: ${armed.asset}`:'');
-  $('armN').textContent=(n?`${n} taken`:`Tap here to take photos`)+ax;
+  $('armN').textContent=(n?`${n} taken`:camOn()?(attOn()?'Tap here to take photos, or \ud83d\udcce to attach':'Tap here to take photos'):'Tap here to attach photos')+ax;
   /* Details button only once this photo group has at least one photo */
   const setN=armed.sk?metas().filter(p=>p.center===ctr&&p.sk===armed.sk&&p.ser===armed.ser).length+queue.filter(j=>j.sk===armed.sk&&j.ser===armed.ser).length:0;
   const needDet=detOn()&&isAsset(armed)&&armed.sk&&setN>0,detSaved=needDet&&!!(getDet(ctr,armed.sk,armed.ser)||{})._saved;
@@ -505,7 +512,7 @@ $('askX').addEventListener('click',()=>{$('ask').hidden=true});
 $('pkq').addEventListener('input',()=>{drawPk();$('pkl').scrollTop=0});
 $('pkq').addEventListener('focus',()=>$('app').classList.add('typing'));
 $('pkX').addEventListener('click',()=>{$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');setFocus()});
-$('shoot').addEventListener('click',()=>{if(armed)shoot(armed.cat)});
+$('shoot').addEventListener('click',e=>{if(!armed)return;if(e.target.closest('#attBtn')||!camOn()){openAttach();return}shoot(armed.cat)});
 $('subs').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b||!armed)return;armed.label=b.dataset.sub;drawArm()});
 $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(armed.cat,armed.label);if(nx){arm(armed.cat,nx.n,armed.asset,armed.sk,armed.ser);toast('Next: '+nx.s)}});
 /* Done: the set is complete; back to the full list (W and T go back to the main screen) */
@@ -776,6 +783,28 @@ const dKey=(c,sk,ser)=>`det.${c}|${sk}|${ser}`;
 const getDet=(c,sk,ser)=>{try{return JSON.parse(pref.get(dKey(c,sk,ser),'')||'null')}catch(e){return null}};
 const setDet=(c,sk,ser,d)=>pref.set(dKey(c,sk,ser),JSON.stringify(d));
 const CONDS=['New','Excellent','Good','Fair','Poor','Not working'];
+
+/* --- photo sources: camera and/or attach (at least one on) --- */
+const camOn=()=>pref.get('srcCam','1')==='1',attOn=()=>pref.get('srcAtt','0')==='1';
+function drawSrc(){$('srcCam').checked=camOn();$('srcAtt').checked=attOn();
+  $('camBtn').hidden=!camOn();$('attBtn').hidden=!attOn();
+  if(!camOn()){const s=$('vid').srcObject;if(s)s.getTracks().forEach(t=>t.stop());$('vid').srcObject=null;live=false;
+    $('msg').innerHTML='<div><p><b style="color:var(--ink)">Camera is turned off in Settings.</b></p><p>Pick an item, then tap \ud83d\udcce to attach photos from your photo library.</p></div>';$('msg').hidden=false}
+  else if(!live)startCam()}
+['srcCam','srcAtt'].forEach(k=>$(k).addEventListener('change',e=>{
+  const other=k==='srcCam'?'srcAtt':'srcCam';
+  if(!e.target.checked&&!$(other).checked){e.target.checked=true;toast('Camera or Attach has to stay on');return}
+  pref.set(k,e.target.checked?'1':'0');drawSrc();drawArm()}));
+/* attach: chosen photos are filed exactly like camera photos (same item, photo ID and numbering) */
+async function attachFiles(files){
+  if(!armed||!files.length)return;const a={...armed};let n=0;toast(`Adding ${files.length} photo${files.length>1?'s':''}\u2026`);
+  for(const f of files){try{const img=await toImg(f),ts=Date.now();if(!armed.gts)armed.gts=ts;
+    const sp=await save(a.cat,img,ts,a.label,a.sk,a.ser,armed.gts);if(aiNeedsPick(sp))aiQ.push(sp.id);
+    if(a.asset)await save('A',img,ts+1,a.asset,a.sk,a.ser,armed.gts);n++;await new Promise(r=>setTimeout(r,5))}catch(e){toast('Phone storage is full \u2014 sync or remove photos');break}}
+  if(n){toast(`${n} photo${n>1?'s':''} attached`);buzz()}
+  drawCounts();drawArm();updNet();aiWork().then(()=>sync())}
+$('attIn').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';attachFiles(fs)});
+function openAttach(){if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return}$('attIn').click()}
 
 /* --- settings --- */
 function drawAiSet(){
@@ -1153,7 +1182,7 @@ for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventLi
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<350&&!e.target.closest('input,textarea')){e.preventDefault();e.target.closest('button')?.click()}lastTap=n},{passive:false});
 addEventListener('resize',()=>{if(window.visualViewport&&visualViewport.scale>1.01)document.activeElement?.blur?.()});
-startCam();
+drawSrc();
 loadIdx().then(()=>{updNet();drawArm();return odReturn()}).then(migrate).then(()=>{updNet();sync()});
 }
 </script>
