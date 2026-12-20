@@ -365,7 +365,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v91';
+const VER='camera v92';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -463,8 +463,8 @@ function drawArm(){setFocus();
 function updDetBtn(){const k=$('pk').dataset.k,d=k==='A'&&detOn(),ai=aiOn()&&on('aiFill')?'<small>\u2728 AI enabled</small>':'';
   $('qCam').hidden=!camOn();$('qAtt').hidden=!attOn();
   const an=aiOn()&&!!LISTS[k]&&(k!=='A'||!detOn()),sub=k==='A'?'AI names the asset':'AI picks the photo type';$('pkAi').hidden=$('pkAiA').hidden=!an;$('pkAi').innerHTML=`\ud83d\udcf7 Quick AI photo<small>\u2728 ${sub}</small>`;$('pkAiA').innerHTML=`\ud83d\udcce Quick AI photo<small>\u2728 ${sub}</small>`;
-  $('pkDet').hidden=$('pkDetA').hidden=!d;$('pkDet').innerHTML='\ud83d\udcf7 With details'+ai;$('pkDetA').innerHTML='\ud83d\udcce With details'+ai}
-function openPk(k,keep){
+  $('pkDet').hidden=$('pkDetA').hidden=!d;if($('pkFree'))drawQuick();$('pkDet').innerHTML='\ud83d\udcf7 With details'+ai;$('pkDetA').innerHTML='\ud83d\udcce With details'+ai}
+function openPk(k,keep){if(armed&&armed.quick&&armed.cat!==k)armed=null;
   $('pk').style.setProperty('--c',`var(--${k})`);
   $('pkT').textContent=`${LIST_TITLE[k]} \u00b7 ${$('center').value}`;$('pkq').value='';
   if(!keep){focusG='';openG.clear();aiSug={k:'',names:[],busy:false}}$('pk').dataset.k=k;$('pk').hidden=false;setFocus();drawPk();$('pkl').scrollTop=0;
@@ -508,7 +508,18 @@ function arm(k,label,asset,sk,ser,gts){armed={cat:k,label,asset:asset||'',sk:sk|
   toast(asset?`Saving to Licensing + Assets: ${asset}`:label?`Tap the bar to photograph ${label}`:`Tap the bar to take ${catN(k)} photos`);
   if(!live)shoot(k)}
 function disarm(){armed=null;$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');drawArm()}
-$('pkFree').addEventListener('click',()=>arm($('pk').dataset.k,''));
+/* Quick photos: each tap takes a photo right away; the list stays open. Photos taken while the list is open share one photo ID */
+function quickSnap(k,ai){
+  if(!ctrOk($('center').value)){$('center').classList.add('bad');$('center').focus();toast('Enter the 4-digit center number first');return false}
+  if(!live||!$('vid').videoWidth)return false;
+  if(!(armed&&armed.quick&&armed.cat===k&&!!armed.aiName===!!ai)){
+    const key=ai?(k==='A'?'A:free':k+':ai'):'',c=$('center').value,ser=key?Math.max(0,...metas().filter(p=>p.center===c&&p.sk===key).map(p=>p.ser))+1:0;
+    armed={cat:k,label:'',asset:'',sk:key,ser,gts:0,quick:true,aiName:!!ai,free:ai&&k==='A'}}
+  snap(k);return true}
+function drawQuick(){const a=armed,k=$('pk').dataset.k,n=a&&a.quick&&!a.aiName&&a.cat===k?aiSetOfQuick(a):0;
+  $('pkFree').textContent=n?`\ud83d\udcf7 Quick photos \u00b7 ${n} taken`:'\ud83d\udcf7 Quick photos'}
+const aiSetOfQuick=a=>metas().filter(p=>p.center===$('center').value&&p.cat===a.cat&&a.gts&&p.gts===a.gts).length+queue.filter(j=>j.k===a.cat&&j.gts===a.gts).length;
+$('pkFree').addEventListener('click',()=>{const k=$('pk').dataset.k;if(quickSnap(k,false)){drawQuick();return}arm(k,'')});
 $('pkFreeA').addEventListener('click',()=>{arm($('pk').dataset.k,'');armed.flow=true;openAttach()});
 /* Take photos with details: photos first, then the asset form (AI can work out which asset it is) */
 function startDet(att){const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
@@ -517,7 +528,7 @@ $('pkDet').addEventListener('click',()=>startDet(false));
 /* AI enabled (details off): take or attach the photos; when the set is done, AI picks which asset it is and the photos are filed under that name */
 function startAiName(att){const k=$('pk').dataset.k||'A',key=k==='A'?'A:free':k+':ai',c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===key).map(p=>p.ser))+1;
   arm(k,'','',key,ser);if(k==='A')armed.free=true;armed.aiName=true;drawArm();if(att){armed.flow=true;openAttach()}else toast(k==='A'?'Take a photo \u2014 AI will show what it thinks it is':'Take a photo \u2014 AI will show which one it is')}
-$('pkAi').addEventListener('click',()=>startAiName(false));
+$('pkAi').addEventListener('click',()=>{if(quickSnap($('pk').dataset.k,true))return;startAiName(false)});
 $('pkAiA').addEventListener('click',()=>startAiName(true));
 const aiHold={};
 /* Quick AI photo: after each photo, a page shows AI's best matches and the whole list; more photos can be added from there */
@@ -555,7 +566,7 @@ $('acList').addEventListener('click',e=>{const b=e.target.closest('[data-an]');i
 $('acKeep').addEventListener('click',()=>aiFile(''));
 /* add another photo: back to the camera bar; the page comes back after the photo */
 $('acMore').addEventListener('click',()=>{if(!armed)return;aiRevGen++;$('aiConf').hidden=true;
-  if(!camOn()){armed.flow=true;openAttach()}else if(!live)shoot(armed.cat);else toast('Take another photo')});
+  if(!camOn()){armed.flow=true;openAttach()}else if(armed.quick&&live){$('aiConf').hidden=false;snap(armed.cat)}else if(!live)shoot(armed.cat);else toast('Take another photo')});
 async function aiFile(pick){const a=armed;if(!a)return;aiRevGen++;$('aiConf').hidden=true;
   const c=$('center').value,k=a.cat,sk=a.sk,ser=a.ser,ms=aiSetOf(a);ms.forEach(m=>aiHold[m.id]=Infinity);   /* hold syncing until filed */
   disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];if(LISTS[k])openPk(k);
@@ -596,7 +607,7 @@ $('askNo').addEventListener('click',()=>askArm(+$('ask').dataset.nxt));
 $('askX').addEventListener('click',()=>{$('ask').hidden=true});
 $('pkq').addEventListener('input',()=>{drawPk();$('pkl').scrollTop=0});
 $('pkq').addEventListener('focus',()=>$('app').classList.add('typing'));
-$('pkX').addEventListener('click',()=>{$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');setFocus()});
+$('pkX').addEventListener('click',()=>{if(armed&&armed.quick){armed=null;drawArm()}$('pk').hidden=true;$('ask').hidden=true;$('app').classList.remove('typing');setFocus()});
 $('shoot').addEventListener('click',()=>{if(!armed)return;if(!camOn()){openAttach();return}shoot(armed.cat)});
 $('attBtn').addEventListener('click',e=>{e.stopPropagation();if(armed)openAttach()});
 $('subs').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b||!armed)return;armed.label=b.dataset.sub;drawArm()});
@@ -644,7 +655,7 @@ async function pump(){
     try{const sp=await save(j.k,{data,thumb:j.thumb},j.ts,j.label,j.sk,j.ser,j.gts);if(aiNeedsPick(sp))(aiQ.push(sp.id),aiQAt[sp.id]=Date.now());if(j.asset)await save('A',{data,thumb:j.thumb},j.ts+1,j.asset,j.sk,j.ser,j.gts);n++}catch(e){toast('Phone storage is full \u2014 sync or remove photos')}
   }}finally{pumping=false}
   if(n)toast(armed&&armed.label?`Saved \u00b7 ${armed.label}`:'Photo saved');
-  drawCounts();drawArm();if(!queue.length){updNet();aiWork().then(()=>sync());if(n&&armed&&armed.aiName)aiReview()}
+  drawCounts();drawArm();if(armed&&armed.quick)drawQuick();if(!queue.length){updNet();aiWork().then(()=>sync());if(n&&armed&&armed.aiName)aiReview()}
 }
 async function save(k,img,when,label,sk,ser,gts){
   const ts=when||Date.now(),id=ts.toString(36)+Math.random().toString(36).slice(2,6);
