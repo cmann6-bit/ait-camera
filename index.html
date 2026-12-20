@@ -195,7 +195,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ph .nf{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--mut);padding:8px;text-align:center}
 .ph .cf{position:absolute;inset:0;background:#000d;display:grid;place-content:center;gap:8px;padding:8px;text-align:center;font-weight:600}
 .ph .cf div{display:flex;gap:8px;justify-content:center}
-.gfoot{margin-top:16px;display:flex;justify-content:center}
+.gfoot{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#addMore[hidden]{display:none}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph .mn{position:absolute;left:40px;top:4px;min-width:34px;height:30px;padding:0 8px;border-radius:999px;background:#000b;font-size:15px;font-weight:800;color:#ffd76a}
 .ph .mn.on{background:#ffd76a;color:#1a1400}
@@ -264,7 +265,7 @@ textarea.f{resize:vertical;font:inherit}
 </style>
 <div class="sheet" id="gal" role="dialog" aria-label="Photos">
   <div class="sh"><button class="ib" id="gBack" hidden aria-label="Back to photo groups">‹ Back</button><h2 id="galT">Photos</h2><button class="ib" data-close aria-label="Close">✕</button></div>
-  <div class="sb"><div class="tabs" id="scope"></div><div class="tabs" id="tabs"></div><div class="grid" id="grid"></div><div class="gfoot"><button class="btn bad" id="delShown">Delete all shown</button></div></div>
+  <div class="sb"><div class="tabs" id="scope"></div><div class="tabs" id="tabs"></div><div class="grid" id="grid"></div><div class="gfoot"><button class="btn pri" id="addMore" hidden>📷 Add photos to this group</button><button class="btn bad" id="delShown">Delete all shown</button></div></div>
 </div>
 <div class="sheet" id="det" role="dialog" aria-label="Photo">
   <div class="sh"><h2 id="detT">Photo</h2><button class="ib" data-close aria-label="Close">✕</button></div>
@@ -322,7 +323,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v71';
+const VER='camera v72';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -1010,11 +1011,11 @@ function drawGal(){
   $('scope').hidden=$('tabs').hidden=!!openGrp;$('gBack').hidden=!openGrp;$('galT').textContent=openGrp?'Photo group':'Photos';
   if(openGrp){
     const g=groups.get(openGrp).sort((a,b)=>(a.seq||0)-(b.seq||0)||a.ts-b.ts),m=mainOf(openGrp,g);shown=g;
-    $('delShown').hidden=false;$('delShown').textContent=`Delete all ${g.length} in this group`;
+    $('delShown').hidden=false;$('delShown').textContent=`Delete all ${g.length} in this group`;$('addMore').hidden=false;
     $('grid').innerHTML=`<div class="gbar"><div><b>${esc(gId(m))}</b><br><small>${g.length} photo${g.length>1?'s':''} \u00b7 tap \u2606 to choose the main photo</small></div></div>`+g.map(p=>tile(p,{star:p.id===m.id})).join('');
     return}
   shown=show;
-  $('delShown').hidden=!show.length;$('delShown').textContent=`Delete all ${show.length} shown`;
+  $('addMore').hidden=true;$('delShown').hidden=!show.length;$('delShown').textContent=`Delete all ${show.length} shown`;
   const list=[...groups.entries()].map(([k,g])=>({k,g,m:mainOf(k,g),t:Math.max(...g.map(p=>p.ts))})).sort((a,b)=>b.t-a.t);
   $('grid').innerHTML=list.length?list.map(({k,g,m})=>{const d=new Date(m.ts),syn=g.every(p=>p.synced),lab=m.label||(g.find(p=>p.label)||{}).label||catN(m.cat);
     return`<div class="ph grp${g.length>1?' stack':''}" data-grp="${esc(k)}" style="--c:var(--${m.cat})"><button class="op" aria-label="Open photo group">${m.thumb?`<img src="${m.thumb}" alt="" loading="lazy">`:'<span class="nf">Tap to open</span>'}</button><span class="tg">${m.cat}</span><span class="st">${syn?'Synced':'Waiting'}</span>${g.length>1?`<span class="cnt">${g.length}</span>`:''}<span class="cap">${esc(lab)}<br>${esc(gId(m))} \u00b7 ${d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>`}).join('')
@@ -1094,6 +1095,15 @@ function closeDet(){$('det').classList.remove('open');$('detImg').removeAttribut
 $('det').querySelector('[data-close]').addEventListener('click',()=>{$('detImg').removeAttribute('src');cur=null});
 false&&document.addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b||!cur)return;markChanged(cur);if(cur.cat!==b.dataset.r)cur.label='';cur.cat=b.dataset.r;await put(cur);closeDet();drawGal();updNet();sync()});
 let delOneArm=false,delArm=false;
+/* reopen the camera on this photo group: new photos get the same photo ID and the next numbers */
+$('addMore').addEventListener('click',()=>{const g=shown;if(!g.length)return;
+  const base=g.find(p=>p.cat!=='A')||mainOf(openGrp,g),cp=g.find(p=>p.cat==='A'&&p!==base);
+  const asset=base.cat==='A'?'':(cp?cp.label:'');
+  if(base.center&&base.center!==$('center').value){$('center').value=base.center;$('center').dispatchEvent(new Event('change'))}
+  closeDet();$('gal').classList.remove('open');openGrp='';
+  arm(base.cat,base.label||'',asset,base.sk||'',base.ser||0,base.gts||base.ts);
+  if(base.sk==='A:free'){armed.free=true;drawArm()}
+  toast(`Adding to ${gId(base)}`)});
 $('delShown').addEventListener('click',async()=>{const ids=shown.map(p=>p.id),how=await askDelete(ids);if(!how)return;
   for(const id of ids)await delPhoto(id,how==='both',false);sync();toast(`Deleted ${ids.length} photos ${how==='both'?'here and in OneDrive':'from this phone'}`);drawGal();updNet()});
 $('delOne').addEventListener('click',async()=>{if(!cur)return;const how=await askDelete([cur.id]);if(!how)return;
