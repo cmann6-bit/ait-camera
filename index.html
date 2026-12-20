@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #adSug button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
 #adSug button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 #adSug .more{padding:10px 14px;color:var(--mut);font-size:13px}
+#armX.full{background:var(--c);color:#fff}
 </style>
 </head>
 <body>
@@ -345,7 +346,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v79';
+const VER='camera v80';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -441,7 +442,7 @@ function drawArm(){setFocus();
   /* Done only after the asset details are filled in and saved */
   /* Done only once this item has photos, and (with asset details on) the details are saved; the letter backs out until then */
   const has=(armed.sk?setN:n)>0;armed.has=has;document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('lock',armed.cat===b.dataset.k&&!!LISTS[b.dataset.k]&&has));
-  $('armX').hidden=!has||(needDet&&!detSaved);$('armBack').hidden=has;$('armDet').textContent=needDet&&detSaved?'\ud83d\udcdd Edit details':'\ud83d\udcdd Details';
+  $('armX').hidden=!has;$('armX').classList.toggle('full',!!(needDet&&detSaved));$('armBack').hidden=has;$('armDet').textContent=needDet&&detSaved?'\ud83d\udcdd Edit details':'\ud83d\udcdd Details';
   const subs=grpOf(k,armed.label);
   $('subs').innerHTML=subs.length>1?subs.map(s=>{const c=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===s.n&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===s.n&&inSet(j)).length;
     return`<button data-sub="${esc(s.n)}" aria-pressed="${s.n===armed.label}">${esc(s.s)}${c?`<i>\u2713 ${c}</i>`:''}</button>`}).join(''):'';
