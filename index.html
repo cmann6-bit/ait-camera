@@ -23,6 +23,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #adVq [data-q="Not VQ Compliant"][aria-pressed="true"]{background:#b3262e;border-color:#ff5a62;color:#fff}
 #adF .vq:has([data-q="VQ Compliant"][aria-pressed="true"]){border-color:#34d27a}
 #adF .vq:has([data-q="Not VQ Compliant"][aria-pressed="true"]){border-color:#ff5a62}
+#adSug{margin:6px 0 0;max-height:280px;overflow:auto;background:#14171c;border:1px solid var(--line);border-radius:12px}
+#adSug[hidden]{display:none}
+#adSug button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
+#adSug button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+#adSug .more{padding:10px 14px;color:var(--mut);font-size:13px}
 </style>
 </head>
 <body>
@@ -340,7 +345,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v78';
+const VER='camera v79';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -821,7 +826,7 @@ async function attachFiles(files){
     if(a.asset)await save('A',img,ts+1,a.asset,a.sk,a.ser,armed.gts);n++;await new Promise(r=>setTimeout(r,5))}catch(e){toast('Phone storage is full \u2014 sync or remove photos');break}}
   if(n){toast(`${n} photo${n>1?'s':''} attached`);buzz()}
   drawCounts();drawArm();updNet();aiWork().then(()=>sync());
-  if(n&&armed&&armed.flow){const done=()=>{const t=titleOf(a.cat,a.label,a.asset);finishItem();setTimeout(()=>toast(`${n} photo${n>1?'s':''} added to ${t}`),60)};
+  if(n&&armed&&armed.flow){const done=()=>{const dn=(getDet($('center').value,a.sk,a.ser)||{}).name,t=a.sk==='A:free'&&dn?dn:titleOf(a.cat,a.label,a.asset);finishItem();setTimeout(()=>toast(`${n} photo${n>1?'s':''} added to ${t}`),60)};
     /* asset details on: fill them in first; saving finishes the item, closing without saving stays on the bar */
     if(detOn()&&isAsset(armed)&&armed.sk&&!(getDet($('center').value,armed.sk,armed.ser)||{})._saved)openDet(armed,'edit',()=>{if(armed&&(getDet($('center').value,armed.sk,armed.ser)||{})._saved)done()});
     else done()}}
@@ -918,6 +923,9 @@ const locFor=dept=>DEPT_LOC[dept]||'Shop Floor';
 const DEPTS=['Body','Paint','Detail','Parts','Office','Facility','Mechanical','Aluminum'];
 const EQUIP_LOCS=['Shop Floor','Part Department','Office','Break Room','Storage','Outside','Mechanical Room','IT Closet','Offsite'];
 const fld=(k,l,req,opts='')=>`<div class="fi"><label for="ad_${k}">${l}${req?' <b class="req">*</b>':''}</label><input class="f" id="ad_${k}" autocomplete="off" ${opts}></div>`;
+function vqHtml(vq,d){return (vq?`<div class="vq"><div class="vqh">VQ Compliant Requirement ${vq.num?`<b>${esc(vq.num)}</b>`:''} <span>${esc(vq.std)}</span></div><div class="vqq">Is it VQ compliant, based on the standard below?</div><div class="vqr">${esc(vq.req)}</div>
+      <div class="row" id="adVq">${['VQ Compliant','Not VQ Compliant','N/A'].map(x=>`<button class="tab" data-q="${x}" aria-pressed="${d.vq===x}">${x==='VQ Compliant'?'\u2713 ':x==='Not VQ Compliant'?'\u2717 ':''}${x}</button>`).join('')}</div>
+      <input class="f" id="ad_vqc" placeholder="VQ comment (goes to the VQ checklist)" autocomplete="off"></div>`:'')}
 function openDet(a,mode,after){
   const c=a.center||$('center').value,name=assetName(a),d0=getDet(c,a.sk,a.ser)||{};
   /* older saves used description/notes/year */
@@ -927,16 +935,14 @@ function openDet(a,mode,after){
   $('adSub').textContent=mode==='start'?'Fill in what you know now, or take the photos first. AI can fill in the rest from the photos when you tap Done.':mode==='end'?'Check the details for this asset, then save.':'Asset details';
   const vq=vqFor(name),locs=[...new Set([...EQUIP_LOCS,...recentLocs()])];
   $('adF').innerHTML=
-    fld('name','Asset Name',1)+
+    fld('name','Asset Name',1,'placeholder="Search the asset list" enterkeyhint="search"')+'<div id="adSug" class="asug" hidden></div>'+
     fld('dept','Department',1)+`<div class="chips" data-for="dept">${DEPTS.map(x=>`<button class="chip" data-v="${x}">${x}</button>`).join('')}</div>`+
     fld('loc','Location',1)+
     (locs.length?`<div class="chips" data-for="loc">${locs.map(l=>`<button class="chip" data-v="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:'')+
     `<div class="two">${fld('make','Manufacturer',0,'placeholder="blank = N/A"')}${fld('model','Model',0,'placeholder="blank = N/A"')}</div>`+
     `<div class="two">${fld('serial','Serial Number',0,'placeholder="blank = N/A"')}<div class="fi"><label>Condition</label><div class="row" id="adCond">${CONDS.map(x=>`<button class="tab" data-c="${x}" aria-pressed="${d.condition===x}">${x}</button>`).join('')}</div></div></div>`+
     `<div class="two">${fld('qty','Quantity',0,'inputmode="numeric"')}<div>${fld('svc','Date Placed in Service',0,'placeholder="year or date \u00b7 blank = 20 yrs old"')}<div class="chips" data-yrs="1">${[2,4,6,8,10].map(n=>`<button class="chip" data-y="${n}">${n} yrs</button>`).join('')}</div></div></div>`+
-    (vq?`<div class="vq"><div class="vqh">VQ Compliant Requirement ${vq.num?`<b>${esc(vq.num)}</b>`:''} <span>${esc(vq.std)}</span></div><div class="vqq">Is it VQ compliant, based on the standard below?</div><div class="vqr">${esc(vq.req)}</div>
-      <div class="row" id="adVq">${['VQ Compliant','Not VQ Compliant','N/A'].map(x=>`<button class="tab" data-q="${x}" aria-pressed="${d.vq===x}">${x==='VQ Compliant'?'\u2713 ':x==='Not VQ Compliant'?'\u2717 ':''}${x}</button>`).join('')}</div>
-      <input class="f" id="ad_vqc" placeholder="VQ comment (goes to the VQ checklist)" autocomplete="off"></div>`:'')+
+    `<div id="adVqBox">${vqHtml(vq,d)}</div>`+
     `<div class="fi"><label for="ad_com">Comments <button class="clr" id="adClr">\u2715 Clear</button></label><textarea class="f" id="ad_com" rows="3"></textarea></div>`;
   const set=(id,v)=>{const el=$(id);if(el)el.value=v??''};
   set('ad_name',d.name||name);set('ad_dept',d.dept||deptOf(name));set('ad_loc',d.loc||locFor($('ad_dept').value));set('ad_make',d.make);set('ad_model',d.model);set('ad_serial',d.serial);
@@ -973,6 +979,23 @@ async function aiFill(){if(!detCtx)return;const x=detCtx;$('adSt').textContent='
     $('adSt').textContent=got.length?`\u2728 AI changed ${got.join(', ')} \u2014 highlighted in yellow. Check them against the photos.`:'\u2728 AI agrees with everything already filled in.';x.ai=true;
   }catch(e){$('adSt').textContent='AI couldn\u2019t fill these in: '+e.message}}
 $('adAi').addEventListener('click',aiFill);
+
+/* Asset Name: searchable list (word starts, like the main list); picking fills department, location and the VQ check */
+function adSugDraw(){const el=$('adSug'),inp=$('ad_name');if(!el||!inp)return;
+  const q=inp.value.trim().toLowerCase(),qw=q.split(/[^a-z0-9]+/).filter(Boolean),all=items('A');
+  const words=n=>n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const hits=(qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):all);
+  if(hits.length===1&&hits[0].n===inp.value.trim()){el.hidden=true;return}
+  el.innerHTML=hits.length?hits.slice(0,60).map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d?`<small>${esc(it.d)}</small>`:''}</button>`).join('')+(hits.length>60?`<div class="more">${hits.length-60} more \u2014 keep typing</div>`:''):'<div class="more">No asset matches. You can keep your own name.</div>';
+  el.hidden=false}
+function adPickName(n){const inp=$('ad_name');inp.value=n;inp.classList.remove('bad','aichg');$('adSug').hidden=true;
+  const dp=deptOf(n);if(dp){$('ad_dept').value=dp;const l=$('ad_loc');if(!l.value||l.value===l.dataset.auto){l.value=locFor(dp);l.dataset.auto=l.value}}
+  const d=readDet();$('adVqBox').innerHTML=vqHtml(vqFor(n),d);if($('ad_vqc'))$('ad_vqc').value=d.vqComment||'';$('adT').textContent=n;markLoc()}
+document.addEventListener('focusin',e=>{if(e.target.id==='ad_name')adSugDraw()});
+document.addEventListener('input',e=>{if(e.target.id==='ad_name')adSugDraw()});
+document.addEventListener('focusout',e=>{if(e.target.id==='ad_name')setTimeout(()=>{if(document.activeElement?.closest?.('#adSug'))return;const el=$('adSug');if(el)el.hidden=true},250)});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#adSug [data-an]');if(b){e.preventDefault();adPickName(b.dataset.an)}});
+document.addEventListener('click',e=>{const b=e.target.closest?.('#adSug [data-an]');if(b)adPickName(b.dataset.an)});
 function markLoc(){['loc','dept'].forEach(f=>{const v=$('ad_'+f)?.value;document.querySelectorAll(`#adF [data-for=${f}] .chip`).forEach(c=>c.classList.toggle('on',c.dataset.v===v))})}
 function onDept(){const l=$('ad_loc'),was=l.dataset.auto;$('ad_dept').classList.remove('bad');if(!l.value||l.value===was){l.value=locFor($('ad_dept').value.trim());l.dataset.auto=l.value}}
 $('adF').addEventListener('input',e=>{e.target.classList.remove('bad','aichg');markLoc();
