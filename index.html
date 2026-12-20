@@ -102,6 +102,19 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #armNext{padding:0 16px;border-radius:999px;background:var(--c);border:2px solid #fff6;font-size:17px;font-weight:800}
 #armNext[hidden]{display:none}
 #subs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
+/* landscape: the camera page sits in a side panel on the right like the item list, so the camera view stays clear on the left */
+@media (orientation:landscape){
+  #arm{left:auto;top:0;bottom:0;right:0;width:min(460px,46%);flex-direction:column;flex-wrap:nowrap;justify-content:flex-end;gap:10px;
+    padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 14px;background:#0b0d10f2;border-left:3px solid var(--c);overflow-y:auto}
+  #arm>*{flex:none!important;width:100%}
+  #subs{margin-bottom:auto}
+  #shootW{flex:none!important}
+  #shoot{border-radius:20px;min-height:84px;padding:10px}
+  #shoot .lb{font-size:17px}#shoot .lb small{font-size:14px}
+  #shoot .sh{width:68px!important;height:68px!important;min-width:68px;aspect-ratio:1;border-radius:50%}
+  #shoot .sh svg{width:32px;height:32px}
+  #armNext,#armX,#armDet,#armBack{min-height:54px;width:100%}
+}
 #subs:empty{display:none}
 #subs .aiH{flex:1 1 100%;font-size:13px;font-weight:700;color:#fff;background:#000b;border-radius:10px;padding:6px 10px}
 #subs button.top{background:var(--c);color:#000;border-color:#fff}
@@ -402,7 +415,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v121';
+const VER='camera v122';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
