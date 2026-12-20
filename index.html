@@ -39,7 +39,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #aiConf .acRow img{width:84px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#222}
 #aiConf .acRow b{font-size:18px}
 #aiConf .as{width:100%;min-height:52px;border-radius:12px;background:var(--A);font-weight:700;margin-bottom:10px;font-size:16px}
-#aiConf .as[hidden]{display:none}
+#aiConf .as.alt{background:transparent;border:2px solid var(--A)}
+#aiConf .as{text-align:left;padding:0 16px}
 #aiConf #acList{margin:6px 0 10px;max-height:240px;overflow:auto;background:#14171c;border:1px solid var(--line);border-radius:12px}
 #aiConf #acList:empty{display:none}
 #aiConf #acList button{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
@@ -201,7 +202,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <div id="pkl"></div>
     </div>
     <div id="aiConf" hidden role="dialog" aria-label="Confirm asset"><div class="box"><h3 id="acT">AI thinks this is</h3><div class="acRow"><img id="acImg" alt=""><b id="acName"></b></div>
-      <button class="as" id="acYes">✓ Yes, that’s it</button>
+      <div id="acPicks"></div>
       <input class="f" id="acQ" placeholder="Not right? Search the asset list" autocomplete="off" enterkeyhint="search">
       <div id="acList" class="asug"></div>
       <button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
@@ -348,8 +349,8 @@ textarea.f{resize:vertical;font:inherit}
       <div class="note">Get a key at console.anthropic.com. It stays on this phone, and each AI check is billed to that account.</div>
       <label>AI model</label><div class="row" id="aiModel"></div>
       <label class="sw"><input type="checkbox" id="aiFill"> Fill in asset details from the photos</label>
-      <label class="sw"><input type="checkbox" id="aiPick"> Pick the photo type automatically (Licensing, Center, Hero)</label>
-      <label class="sw"><input type="checkbox" id="aiSug"> Highlight what the camera sees when a list opens</label>
+      <label class="sw" hidden><input type="checkbox" id="aiPick"> Pick the photo type automatically (Licensing, Center, Hero)</label>
+      <label class="sw" hidden><input type="checkbox" id="aiSug"> Highlight what the camera sees when a list opens</label>
       <div class="row"><button class="btn" id="aiTest">Test AI</button></div><div class="note" id="aiSt"></div>
     </div>
     <h3 style="margin:22px 0 0;font-size:16px">AIT app</h3>
@@ -368,7 +369,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v88';
+const VER='camera v89';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -453,7 +454,7 @@ function drawArm(){setFocus();
   const k=armed.cat,ctr=$('center').value;el.hidden=false;el.style.setProperty('--c',`var(--${k})`);
   const inSet=p=>!armed.sk||(p.sk===armed.sk&&p.ser===armed.ser);
   const n=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===armed.label&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===armed.label&&inSet(j)).length;
-  $('armK').textContent=k;$('armL').textContent=armed.aiName?'\u2728 Asset \u2014 AI will name it':armed.label||`${catN(k)} photos`;
+  $('armK').textContent=k;$('armL').textContent=armed.aiName?(k==='A'?'\u2728 Asset \u2014 AI will name it':`\u2728 ${catN(k)} \u2014 AI will pick the type`):armed.label||`${catN(k)} photos`;
   $('armN').className=n?'':'hint';
   const ax=(armed.free?' \u00b7 with details':'')+(armed.sk&&!armed.free?` \u00b7 Set ${armed.ser}`:'')+(armed.asset?` \u00b7 + Assets: ${armed.asset}`:'');
   $('armN').textContent=(n?`${n} taken`:camOn()?(attOn()?'Tap here to take photos, or \ud83d\udcce to attach':'Tap here to take photos'):'Tap here to attach photos')+ax;
@@ -472,13 +473,13 @@ function drawArm(){setFocus();
 }
 function updDetBtn(){const k=$('pk').dataset.k,d=k==='A'&&detOn(),ai=aiOn()&&on('aiFill')?'<small>\u2728 AI enabled</small>':'';
   $('qCam').hidden=!camOn();$('qAtt').hidden=!attOn();
-  const an=k==='A'&&!detOn()&&aiOn();$('pkAi').hidden=$('pkAiA').hidden=!an;$('pkAi').innerHTML='\ud83d\udcf7 AI enabled<small>\u2728 AI names the asset</small>';$('pkAiA').innerHTML='\ud83d\udcce AI enabled<small>\u2728 AI names the asset</small>';
+  const an=aiOn()&&!!LISTS[k]&&(k!=='A'||!detOn()),sub=k==='A'?'AI names the asset':'AI picks the photo type';$('pkAi').hidden=$('pkAiA').hidden=!an;$('pkAi').innerHTML=`\ud83d\udcf7 AI enabled<small>\u2728 ${sub}</small>`;$('pkAiA').innerHTML=`\ud83d\udcce AI enabled<small>\u2728 ${sub}</small>`;
   $('pkDet').hidden=$('pkDetA').hidden=!d;$('pkDet').innerHTML='\ud83d\udcf7 With details'+ai;$('pkDetA').innerHTML='\ud83d\udcce With details'+ai}
 function openPk(k,keep){
   $('pk').style.setProperty('--c',`var(--${k})`);
   $('pkT').textContent=`${LIST_TITLE[k]} \u00b7 ${$('center').value}`;$('pkq').value='';
   if(!keep){focusG='';openG.clear();aiSug={k:'',names:[],busy:false}}$('pk').dataset.k=k;$('pk').hidden=false;setFocus();drawPk();$('pkl').scrollTop=0;
-  if(!keep)aiSuggest(k);
+  /* AI runs only when the AI enabled button is used */
 }
 const CAM='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>';
 function drawPk(){
@@ -526,36 +527,42 @@ function startDet(att){const c=$('center').value,ser=Math.max(0,...metas().filte
   arm('A','','','A:free',ser);armed.free=true;drawArm();if(att){armed.flow=true;openAttach()}else toast('Take the photos, then tap \ud83d\udcdd Details')}
 $('pkDet').addEventListener('click',()=>startDet(false));
 /* AI enabled (details off): take or attach the photos; when the set is done, AI picks which asset it is and the photos are filed under that name */
-function startAiName(att){const c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk==='A:free').map(p=>p.ser))+1;
-  arm('A','','','A:free',ser);armed.free=true;armed.aiName=true;drawArm();if(att){armed.flow=true;openAttach()}else toast('Take the photos, then tap Done \u2014 AI will name the asset')}
+function startAiName(att){const k=$('pk').dataset.k||'A',key=k==='A'?'A:free':k+':ai',c=$('center').value,ser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===key).map(p=>p.ser))+1;
+  arm(k,'','',key,ser);if(k==='A')armed.free=true;armed.aiName=true;drawArm();if(att){armed.flow=true;openAttach()}else toast('Take the photos, then tap Done \u2014 AI will work out what it is')}
 $('pkAi').addEventListener('click',()=>startAiName(false));
 $('pkAiA').addEventListener('click',()=>startAiName(true));
 const aiHold={};
-async function aiNameSet(c,sk,ser){const ms=metas().filter(p=>p.center===c&&p.sk===sk&&p.ser===ser&&p.cat==='A');if(!ms.length)return;
+async function aiNameSet(c,sk,ser,k='A'){const ms=metas().filter(p=>p.center===c&&p.sk===sk&&p.ser===ser&&p.cat===k);if(!ms.length)return;
   ms.forEach(m=>aiHold[m.id]=Infinity);   /* hold syncing until the name is confirmed */
-  const names=items('A').map(i=>i.n);let guess='';
-  toast('\u2728 AI is naming the asset\u2026');
+  const its=items(k),names=its.map(i=>i.n);let guesses=[];
+  toast(k==='A'?'\u2728 AI is naming the asset\u2026':'\u2728 AI is working out the photo type\u2026');
   try{const imgs=[];for(const m of ms.slice(0,4)){const p=await get(m.id);if(p)imgs.push(await shrink(p.data,1024,.85))}
-    const r=await aiCall(imgs,`These photos show one piece of body shop equipment. Some may be sideways. Which ONE asset type from this list is it (exact text)?\n${names.join('\n')}\nReturn {"name":"exact text from the list","confidence":0 to 1}`);
-    if(r.name&&names.includes(r.name))guess=r.name}
+    const ask=k==='A'?`These photos show one piece of body shop equipment. Some may be sideways. Which ONE asset type from this list is it (exact text)?\n${names.join('\n')}`
+      :`These photos are for a body shop "${LIST_TITLE[k]}" checklist. Some may be sideways. Which ONE item from this list do they show? (An "Information Tag" or "Inspection Tag" is a close-up of a data plate, label or tag; a "Full View" shows the whole unit.) Use the exact item text before the " \u2014 ".\n${its.map(i=>i.n+(i.d?' \u2014 '+i.d:'')).join('\n')}`;
+    const r=await aiCall(imgs,ask+`\nGive your best 3 matches, most likely first. Return {"picks":[{"name":"exact item text","confidence":0 to 1}]}`);
+    guesses=[...new Set([...(r.picks||[]).map(x=>x&&x.name),r.name].filter(n=>n&&names.includes(n)))].slice(0,3)}
   catch(e){toast('AI naming didn\u2019t work: '+(e.message||e))}
-  const pick=await aiConfirm(guess,ms[0].thumb||'');
-  try{if(pick){for(const m of ms){const p=await get(m.id);if(!p)continue;if(p.label!==pick){markChanged(p);p.label=pick;await put(p)}}
+  const pick=await aiConfirm(guesses,ms[0].thumb||'',k);
+  try{if(pick){/* file under the chosen item: its own photo set, same photo ID */
+      let nsk=sk,nser=ser;if(k!=='A'){nsk=skOf(k,pick,'')||sk;if(nsk!==sk)nser=Math.max(0,...metas().filter(p=>p.center===c&&p.sk===nsk).map(p=>p.ser))+1}
+      for(const m of ms){const p=await get(m.id);if(!p)continue;if(p.label!==pick||p.sk!==nsk){markChanged(p);p.label=pick;p.sk=nsk;p.ser=nser;await put(p)}}
       toast(`${ms.length} photo${ms.length>1?'s':''} filed as ${pick}`);drawCounts()}
-    else toast('Kept as Assets')}
+    else toast(`Kept as ${catN(k)}`)}
   finally{ms.forEach(m=>delete aiHold[m.id]);updNet();sync()}}
 /* ask: is the AI's pick right? Yes / pick another from the list / keep unnamed */
-function aiConfirm(guess,thumb){return new Promise(res=>{
-  const done=v=>{$('aiConf').hidden=true;['acYes','acKeep'].forEach(i=>$(i).onclick=null);$('acList').onclick=null;$('acQ').oninput=null;res(v)};
-  $('acT').textContent=guess?'\u2728 AI thinks this is':'AI couldn\u2019t tell \u2014 which asset is it?';
-  $('acName').textContent=guess||'Pick from the list';$('acImg').src=thumb||'';$('acImg').hidden=!thumb;
-  $('acYes').hidden=!guess;$('acQ').value='';
+function aiConfirm(guesses,thumb,k='A'){if(!Array.isArray(guesses))guesses=guesses?[guesses]:[];const guess=guesses[0]||'';return new Promise(res=>{
+  $('aiConf').style.setProperty('--A',`var(--${k})`);$('acKeep').textContent=`Keep as ${catN(k)} (no name)`;$('acQ').placeholder=k==='A'?'Not right? Search the asset list':'Not right? Search the list';
+  const done=v=>{$('aiConf').hidden=true;$('acKeep').onclick=null;$('acPicks').onclick=null;$('acList').onclick=null;$('acQ').oninput=null;res(v)};
+  $('acT').textContent=guess?'\u2728 AI thinks this is':k==='A'?'AI couldn\u2019t tell \u2014 which asset is it?':'AI couldn\u2019t tell \u2014 which one is it?';
+  $('acName').textContent=guess?'Tap the right one:':'Pick from the list';$('acImg').src=thumb||'';$('acImg').hidden=!thumb;
+  $('acPicks').innerHTML=guesses.map((n,i)=>`<button class="as${i?' alt':''}" data-pk="${esc(n)}">${i?'':'\u2713 '}${esc(n)}</button>`).join('');$('acQ').value='';
+  $('acPicks').onclick=e=>{const b=e.target.closest('[data-pk]');if(b)done(b.dataset.pk)};
   const draw=()=>{const q=$('acQ').value.trim().toLowerCase(),qw=q.split(/[^a-z0-9]+/).filter(Boolean);
     const words=n=>n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    const all=items('A'),hits=qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):(guess?[]:all);
+    const all=items(k),hits=qw.length?all.filter(it=>{const ws=words(it.n);return qw.every(t=>ws.some(w=>w.startsWith(t)))}):(guess?[]:all);
     $('acList').innerHTML=hits.slice(0,60).map(it=>`<button type="button" data-an="${esc(it.n)}">${esc(it.n)}${it.d?`<small>${esc(it.d)}</small>`:''}</button>`).join('')};
   $('acQ').oninput=draw;draw();
-  $('acYes').onclick=()=>done(guess);$('acKeep').onclick=()=>done('');
+  $('acKeep').onclick=()=>done('');
   $('acList').onclick=e=>{const b=e.target.closest('[data-an]');if(b)done(b.dataset.an)};
   $('aiConf').hidden=false})}
 $('pkDetA').addEventListener('click',()=>startDet(true));
@@ -598,7 +605,7 @@ $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(arme
 /* no photos yet: leave without a Done */
 $('armBack').addEventListener('click',()=>{const k=armed?.cat;disarm();if(k&&LISTS[k])openPk(k)});
 $('armX').addEventListener('click',()=>finishItem());
-function finishItem(){const a=armed,k=a?.cat;disarm();if(a&&a.aiName&&a.has)aiNameSet($('center').value,a.sk,a.ser);$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
+function finishItem(){const a=armed,k=a?.cat;disarm();if(a&&a.aiName&&a.has)aiNameSet($('center').value,a.sk,a.ser,k);$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
   if(a&&a.sk&&!a.aiName)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
   const back=()=>{if(k&&LISTS[k])openPk(k)};
   /* only Done leaves the item; the details page always returns to the camera bar */
@@ -966,7 +973,7 @@ $('pkl').addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(
 
 /* --- 2. pick the photo type automatically after each shot (Licensing, Center, Hero) --- */
 const aiQ=[];let aiBusy=false;
-function aiNeedsPick(p){if(!aiOn()||!on('aiPick')||!['L','C','H'].includes(p.cat))return null;
+function aiNeedsPick(p){if(true||!aiOn()||!on('aiPick')||!['L','C','H'].includes(p.cat))return null;
   if(!p.label)return items(p.cat).map(x=>x.n);const g=grpOf(p.cat,p.label);return g.length>1?g.map(x=>x.n):null}
 async function aiWork(){if(aiBusy)return;aiBusy=true;
   try{while(aiQ.length&&navigator.onLine&&aiOn()){const id=aiQ.shift(),p=await get(id);if(!p||p.aiPicked)continue;
