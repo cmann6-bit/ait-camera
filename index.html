@@ -199,12 +199,12 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <input class="f" id="pkq" placeholder="Search the list" autocomplete="off" aria-label="Search the list">
       <div id="pkl"></div>
     </div>
-    <div id="aiConf" hidden role="dialog" aria-label="Confirm asset"><div class="box"><h3 id="acT">AI thinks this is</h3><div class="acRow"><div id="acThumbs"></div><b id="acName"></b></div>
+    <div id="aiConf" hidden role="dialog" aria-label="Confirm asset"><div class="box"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><h3 id="acT" style="flex:1;margin:0">AI thinks this is</h3><button class="ib" id="acCancel" aria-label="Cancel and discard these photos" title="Cancel and discard these photos">✕</button></div><div class="acRow"><div id="acThumbs"></div><b id="acName"></b></div>
       <div id="acPicks"></div>
       <button class="as" id="acDone" hidden>✓ Done</button><button class="more" id="acMore">📷 Add another photo</button>
       <input class="f" id="acQ" placeholder="Not right? Search the asset list" autocomplete="off" enterkeyhint="search">
       <div id="acList" class="asug"></div>
-      <button class="no" id="acCancel" style="margin-bottom:8px">✕ Cancel — discard these photos</button><button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
+      <button class="no" id="acKeep">Keep as Assets (no name)</button></div></div>
     <div id="ask" hidden role="dialog" aria-label="Also save to Assets"><div class="box"><div style="display:flex;align-items:center;gap:8px"><h3 id="askT" style="flex:1">Already photographed</h3><button class="ib" id="askX" aria-label="Cancel">✕</button></div><p id="askItem"></p><div id="askList"></div><button class="no" id="askNo">No — Licensing only</button></div></div>
     <div id="flash"></div>
     <div id="toast"></div>
@@ -367,7 +367,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v98';
+const VER='camera v99';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -379,7 +379,7 @@ async function checkUpdate(){try{if(!navigator.onLine)return;
 document.getElementById('ver').addEventListener('click',async()=>{if(!document.getElementById('ver').classList.contains('new'))return;
   try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.update()}catch(e){}
   location.reload()});
-setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
+setTimeout(checkUpdate,4000);setInterval(checkUpdate,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
