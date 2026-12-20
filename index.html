@@ -326,7 +326,7 @@ textarea.f{resize:vertical;font:inherit}
 </style>
 <div class="sheet" id="gal" role="dialog" aria-label="Photos">
   <div class="sh"><button class="ib" id="gBack" hidden aria-label="Back to photo groups">‹ Back</button><h2 id="galT">Photos</h2><button class="ib" data-close aria-label="Close">✕</button></div>
-  <div class="sb"><div class="tabs" id="scope"></div><div class="tabs" id="tabs"></div><div class="tabs" id="sortT"></div><div class="grid" id="grid"></div><div class="gfoot"><button class="btn pri" id="addMore" hidden>📷 Add photos to this group</button><button class="btn bad" id="delShown">Delete all shown</button></div></div>
+  <div class="sb"><div class="tabs" id="scope"></div><div class="tabs" id="tabs"></div><input class="f" id="gq" type="search" placeholder="Search photos: name, photo ID, serial, model…" autocomplete="off" enterkeyhint="search" style="margin:4px 0 8px"><div class="tabs" id="sortT"></div><div class="grid" id="grid"></div><div class="gfoot"><button class="btn pri" id="addMore" hidden>📷 Add photos to this group</button><button class="btn bad" id="delShown">Delete all shown</button></div></div>
 </div>
 <div class="sheet" id="det" role="dialog" aria-label="Photo">
   <div class="sh"><h2 id="detT">Photo</h2><button class="ib" data-close aria-label="Close">✕</button></div>
@@ -361,6 +361,7 @@ textarea.f{resize:vertical;font:inherit}
     <div class="row"><button class="btn pri" id="odBtn">Sign in to OneDrive</button></div>
     <div class="note" id="odSt"></div>
     <h3 style="margin:22px 0 0;font-size:16px">Asset details &amp; AI</h3>
+    <label class="sw"><input type="checkbox" id="gpsSw"> 📍 Add GPS location to each photo</label>
     <label class="sw"><input type="checkbox" id="aiDet"> Ask for asset details (year, make, model, serial, condition) when photographing an asset</label>
     <label class="sw"><input type="checkbox" id="aiOn"> Use AI</label>
     <div id="aiBox">
@@ -389,7 +390,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v112';
+const VER='camera v113';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -704,6 +705,15 @@ function shoot(k){
   if(live)snap(k);
   else{pendingCat=k;const inp=$('pick');inp.value='';inp.click()}
 }
+/* GPS: the phone's location is kept up to date while the app is open and stamped on each photo (EXIF GPS + XMP) */
+let gpsLast=null,gpsW=null;
+const gpsOn=()=>pref.get('gps','1')==='1';
+function gpsStart(){if(gpsW!==null||!gpsOn()||!navigator.geolocation)return;
+  try{gpsW=navigator.geolocation.watchPosition(pz=>{const c=pz.coords;gpsLast={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude,t:Date.now()}},e=>{if(e.code===1){gpsStop();toast('Location is blocked \u2014 photos won\u2019t have GPS. Allow it in iPhone Settings > Privacy > Location Services > Safari Websites.')}},{enableHighAccuracy:true,maximumAge:30000,timeout:30000})}catch(e){}}
+function gpsStop(){try{if(gpsW!==null)navigator.geolocation.clearWatch(gpsW)}catch(e){}gpsW=null}
+const gpsFix=()=>gpsOn()&&gpsLast&&Date.now()-gpsLast.t<180000?{lat:gpsLast.lat,lon:gpsLast.lon,acc:Math.round(gpsLast.acc||0),alt:gpsLast.alt??null}:null;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)gpsStop();else gpsStart()});
+setTimeout(gpsStart,1500);
 function snap(k){
   const v=$('vid');if(!v.videoWidth){toast('Camera is still starting');return}
   if(queue.length>=6){toast('Saving photos\u2026 one second');return}
@@ -740,6 +750,7 @@ async function save(k,img,when,label,sk,ser,gts){
   /* photo ID = center + time of the group's first photo; number = 1, 2, 3... within that group (all photo types) */
   const grp=metas().filter(m=>m.center===center&&m.cat===k&&m.gts===gts),seq=Math.max(grp.length,...grp.map(m=>m.seq||0))+1;
   const p={id,cat:k,ts,center,label:lab,seq,gts,sk:sk||'',ser:ser||0,data:img.data,thumb:img.thumb,synced:false};
+  const fx=gpsFix();if(fx)p.gps=fx;
   await put(p);return p;
 }
 let pendingCat=null;
@@ -1029,12 +1040,13 @@ $('attIn').addEventListener('cancel',()=>{attOpening=false;if(armed&&armed.aiNam
 
 /* --- settings --- */
 function drawAiSet(){
-  ['aiDet','aiOn','aiFill','aiPick','aiSug'].forEach(k=>{$(k).checked=on(k)});
+  ['aiDet','aiOn','aiFill','aiPick','aiSug'].forEach(k=>{$(k).checked=on(k)});$('gpsSw').checked=gpsOn();
   $('aiBox').hidden=!on('aiOn');
   $('aiKey').value=pref.get('aiKey','');
   const m=pref.get('aiModel',AI_MODELS[0][1]);
   $('aiModel').innerHTML=AI_MODELS.map(([n,id])=>`<button class="tab" data-m="${id}" aria-pressed="${m===id}">${n}</button>`).join('');
 }
+$('gpsSw').addEventListener('change',e=>{pref.set('gps',e.target.checked?'1':'0');if(e.target.checked)gpsStart();else{gpsStop();gpsLast=null}});
 ['aiDet','aiOn','aiFill','aiPick','aiSug'].forEach(k=>$(k).addEventListener('change',e=>{pref.set(k,e.target.checked?'1':'0');drawAiSet();drawArm();if(!$('pk').hidden)drawPk()}));
 $('aiKey').addEventListener('input',()=>{pref.set('aiKey',$('aiKey').value.trim());if(!$('pk').hidden)drawPk()});
 $('aiKey').addEventListener('change',e=>pref.set('aiKey',e.target.value.trim()));
@@ -1213,20 +1225,27 @@ $('armDet').addEventListener('click',()=>{if(!isAsset(armed))return;openDet(arme
   if(n&&+pref.get('aiN.'+x.c+'|'+x.sk+'|'+x.ser,'0')!==n)aiFill()});
 
 /* --- 4. metadata written into each JPEG (EXIF; Windows shows Title, Subject, Tags, Comments, camera maker/model) --- */
-function exifApp1(tags,sub){
-  /* IFD0 tags, plus an Exif sub-IFD (DateTimeOriginal = Windows "Date taken") */
-  const encT=t=>{if(t.u){const s=String(t.v).slice(0,2000),b=new Uint8Array((s.length+1)*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);b[i*2]=c&255;b[i*2+1]=c>>8}return{type:1,b}}
+function exifApp1(tags,sub,gps){
+  /* IFD0 tags, an Exif sub-IFD (DateTimeOriginal = Windows "Date taken") and a GPS IFD (latitude, longitude, altitude, accuracy) */
+  const encT=t=>{if(t.b)return t;if(t.u){const s=String(t.v).slice(0,2000),b=new Uint8Array((s.length+1)*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);b[i*2]=c&255;b[i*2+1]=c>>8}return{type:1,b}}
     const s=String(t.v).replace(/[^\x20-\x7e\n]/g,'').slice(0,2000),b=new Uint8Array(s.length+1);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return{type:2,b}};
+  const rat=vals=>{const b=new Uint8Array(vals.length*8),d=new DataView(b.buffer);vals.forEach(([n,dn],i)=>{d.setUint32(i*8,n,true);d.setUint32(i*8+4,dn,true)});return{type:5,b,n:vals.length}};
+  const dms=x=>{x=Math.abs(x);const dd=Math.floor(x),mf=(x-dd)*60,mm=Math.floor(mf),ss=Math.round((mf-mm)*60*10000);return rat([[dd,1],[mm,1],[ss,10000]])};
   const e0=tags.filter(t=>t.v).map(t=>({id:t.id,...encT(t)})),e1=(sub||[]).filter(t=>t.v).map(t=>({id:t.id,...encT(t)}));
-  if(e1.length)e0.push({id:0x8769,type:4,ptr:1,b:new Uint8Array(4)});
-  e0.sort((a,b)=>a.id-b.id);e1.sort((a,b)=>a.id-b.id);
-  const L0=2+e0.length*12+4,L1=e1.length?2+e1.length*12+4:0,sub0=8+L0;let off=8+L0+L1;const data=[];
-  for(const e of [...e0,...e1]){if(!e.ptr&&e.b.length>4){e.off=off;data.push(e.b);off+=e.b.length;if(e.b.length&1){data.push(new Uint8Array(1));off++}}}
+  const eg=[];if(gps&&isFinite(gps.lat)&&isFinite(gps.lon)){
+    eg.push({id:0,type:1,b:new Uint8Array([2,3,0,0])},{id:1,...encT({v:gps.lat<0?'S':'N'})},{id:2,...dms(gps.lat)},{id:3,...encT({v:gps.lon<0?'W':'E'})},{id:4,...dms(gps.lon)});
+    if(isFinite(gps.alt)&&gps.alt!==null){eg.push({id:5,type:1,b:new Uint8Array([gps.alt<0?1:0])},{id:6,...rat([[Math.round(Math.abs(gps.alt)*100),100]])})}
+    if(isFinite(gps.acc))eg.push({id:0x1f,...rat([[Math.round(gps.acc*100),100]])})}
+  if(e1.length)e0.push({id:0x8769,type:4,ptr:'e1',b:new Uint8Array(4)});
+  if(eg.length)e0.push({id:0x8825,type:4,ptr:'eg',b:new Uint8Array(4)});
+  e0.sort((a,b)=>a.id-b.id);e1.sort((a,b)=>a.id-b.id);eg.sort((a,b)=>a.id-b.id);
+  const L=ents=>ents.length?2+ents.length*12+4:0,at={e1:8+L(e0)};at.eg=at.e1+L(e1);let off=at.eg+L(eg);const data=[];
+  for(const e of [...e0,...e1,...eg]){if(!e.ptr&&e.b.length>4){e.off=off;data.push(e.b);off+=e.b.length;if(e.b.length&1){data.push(new Uint8Array(1));off++}}}
   const tiff=new Uint8Array(off),dv=new DataView(tiff.buffer);tiff.set([0x49,0x49,0x2a,0,8,0,0,0]);
-  const writeIfd=(at,ents)=>{dv.setUint16(at,ents.length,true);ents.forEach((e,i)=>{const o=at+2+i*12;dv.setUint16(o,e.id,true);dv.setUint16(o+2,e.type,true);
-    if(e.ptr){dv.setUint32(o+4,1,true);dv.setUint32(o+8,sub0,true)}else{dv.setUint32(o+4,e.b.length,true);if(e.b.length>4)dv.setUint32(o+8,e.off,true);else tiff.set(e.b,o+8)}});dv.setUint32(at+2+ents.length*12,0,true)};
-  writeIfd(8,e0);if(e1.length)writeIfd(sub0,e1);
-  let q=8+L0+L1;data.forEach(b=>{tiff.set(b,q);q+=b.length});
+  const writeIfd=(p0,ents)=>{dv.setUint16(p0,ents.length,true);ents.forEach((e,i)=>{const o=p0+2+i*12;dv.setUint16(o,e.id,true);dv.setUint16(o+2,e.type,true);
+    if(e.ptr){dv.setUint32(o+4,1,true);dv.setUint32(o+8,at[e.ptr],true)}else{dv.setUint32(o+4,e.n||e.b.length,true);if(e.b.length>4)dv.setUint32(o+8,e.off,true);else tiff.set(e.b,o+8)}});dv.setUint32(p0+2+ents.length*12,0,true)};
+  writeIfd(8,e0);if(e1.length)writeIfd(at.e1,e1);if(eg.length)writeIfd(at.eg,eg);
+  let q=at.eg+L(eg);data.forEach(b=>{tiff.set(b,q);q+=b.length});
   const seg=new Uint8Array(10+tiff.length);seg.set([0xff,0xe1,(seg.length-2)>>8,(seg.length-2)&255,0x45,0x78,0x69,0x66,0,0]);seg.set(tiff,10);return seg;
 }
 /* XMP (read by Windows, Adobe and most photo apps): title, description, keywords, plus every AIT field */
@@ -1257,8 +1276,8 @@ async function metaBlob(p){
     const app1=exifApp1([{id:0x010e,v:d.comments||d.description||`${catN(p.cat)} - ${item}`},{id:0x010f,v:d.make},{id:0x0110,v:d.model},{id:0x0131,v:'AIT Camera '+VER.replace('camera ','')},
       {id:0x0132,v:`${t.getFullYear()}:${z(t.getMonth()+1)}:${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`},
       {id:0x9c9b,v:d.name||item,u:1},{id:0x9c9c,v:lines.join('\r\n'),u:1},{id:0x9c9e,v:kw,u:1},{id:0x9c9f,v:catN(p.cat),u:1}],
-      [{id:0x9003,v:`${t.getFullYear()}:${z(t.getMonth()+1)}:${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`}]);
-    const xmp=xmpApp1({title:d.name||item,desc:lines.join('\n'),subject:kwList,fields:{center:p.center,category:catN(p.cat),item,photoId:fname(p).split(' ')[0],...metaFields(p)}});
+      [{id:0x9003,v:`${t.getFullYear()}:${z(t.getMonth()+1)}:${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`}],p.gps);
+    const xmp=xmpApp1({title:d.name||item,desc:lines.join('\n'),subject:kwList,fields:{center:p.center,category:catN(p.cat),item,photoId:fname(p).split(' ')[0],...metaFields(p),...(p.gps?{latitude:p.gps.lat.toFixed(6),longitude:p.gps.lon.toFixed(6),gpsAccuracyMeters:Math.round(p.gps.acc||0),mapLink:`https://maps.google.com/?q=${p.gps.lat.toFixed(6)},${p.gps.lon.toFixed(6)}`}:{})}});
     return new Blob([buf.subarray(0,2),app1,xmp,buf.subarray(2)],{type:'image/jpeg'});
   }catch(e){return base}
 }
@@ -1284,11 +1303,16 @@ function drawGal(){
   $('scope').innerHTML=(ctr?`<button class="tab" data-s="ctr" aria-pressed="${scope==='ctr'}">Center ${esc(ctr)} \u00b7 ${nc}</button>`:'')+`<button class="tab" data-s="all" aria-pressed="${scope==='all'}">All centers \u00b7 ${all.length}</button>`;
   const ps=scope==='ctr'?all.filter(p=>p.center===ctr):all;
   $('tabs').innerHTML=[{k:'all',n:'All'},...CATS].map(c=>{const n=c.k==='all'?ps.length:ps.filter(p=>p.cat===c.k).length;return`<button class="tab" data-f="${c.k}" aria-pressed="${filt===c.k}">${c.n} ${n}</button>`}).join('');
-  const show=ps.filter(p=>filt==='all'||p.cat===filt);
+  const gqw=$('gq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  /* search: every word must appear in the group's name, photo ID, category, date or asset details */
+  const hay=p=>{const d=getDet(p.center,p.sk,p.ser)||{};return[p.label,fname(p),catN(p.cat),p.center,new Date(p.ts).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),d.name,d.make,d.model,d.serial,d.dept,d.loc,d.condition,d.comments].filter(Boolean).join(' ').toLowerCase()};
+  let show=ps.filter(p=>filt==='all'||p.cat===filt);
+  if(gqw.length){const ok=new Set();const by=new Map();show.forEach(p=>{const k=gKey(p);(by.get(k)||by.set(k,[]).get(k)).push(p)});
+    by.forEach((g,k)=>{const t=g.map(hay).join(' ');if(gqw.every(w=>t.includes(w)))ok.add(k)});show=show.filter(p=>ok.has(gKey(p)))}
   const groups=new Map();show.forEach(p=>{const k=gKey(p);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});
   if(openGrp&&!groups.has(openGrp))openGrp='';
   delArm=false;
-  $('scope').hidden=$('tabs').hidden=$('sortT').hidden=!!openGrp;$('grid').classList.toggle('names',!openGrp&&gName);
+  $('scope').hidden=$('tabs').hidden=$('sortT').hidden=$('gq').hidden=!!openGrp;$('grid').classList.toggle('names',!openGrp&&gName);
   $('sortT').innerHTML=`<button class="tab" data-o="new" aria-pressed="${gNew}">\ud83d\udd52 Newest first</button><button class="tab" data-o="name" aria-pressed="${gName}">\ud83d\udd24 By name</button>`;$('gBack').hidden=!openGrp;$('galT').textContent=openGrp?'Photo group':'Photos';
   if(openGrp){
     const g=groups.get(openGrp).sort((a,b)=>(a.seq||0)-(b.seq||0)||a.ts-b.ts),m=mainOf(openGrp,g);shown=g;
@@ -1305,12 +1329,13 @@ function drawGal(){
     return`<button class="nr" data-grp="${esc(k)}" style="--c:var(--${m.cat})">${m.thumb?`<img src="${m.thumb}" alt="" loading="lazy">`:'<span class="ni"></span>'}<span><b>${esc(n)}</b><small><span class="tg2">${m.cat}</span>${esc(gId(m))} \u00b7 ${new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${syn?'':' \u00b7 Waiting'}</small></span><span class="nc">${g.length}</span></button>`}).join('');return}
   $('grid').innerHTML=list.length?list.map(({k,g,m})=>{const d=new Date(m.ts),syn=g.every(p=>p.synced),lab=m.label||(g.find(p=>p.label)||{}).label||catN(m.cat);
     return`<div class="ph grp${g.length>1?' stack':''}" data-grp="${esc(k)}" style="--c:var(--${m.cat})"><button class="op" aria-label="Open photo group">${m.thumb?`<img src="${m.thumb}" alt="" loading="lazy">`:'<span class="nf">Tap to open</span>'}</button><span class="tg">${m.cat}</span><span class="st">${syn?'Synced':'Waiting'}</span>${g.length>1?`<span class="cnt">${g.length}</span>`:''}<span class="cap">${esc(lab)}<br>${esc(gId(m))} \u00b7 ${d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>`}).join('')
-    :(scope==='ctr'?`<div class="empty">No photos for center ${esc($('center').value)} yet.</div>`:'<div class="empty">No photos yet.</div>');
+    :gqw.length?`<div class="empty">No photos match \u201c${esc($('gq').value.trim())}\u201d.</div>`:(scope==='ctr'?`<div class="empty">No photos for center ${esc($('center').value)} yet.</div>`:'<div class="empty">No photos yet.</div>');
 }
 $('gBack').addEventListener('click',()=>{openGrp='';drawGal();$('gal').querySelector('.sb').scrollTop=0});
-$('galBtn').addEventListener('click',()=>{scope='ctr';filt='all';openGrp='';gNew=pref.get('gNew','1')==='1';gName=pref.get('gName','0')==='1';drawGal();open('gal')});
+$('galBtn').addEventListener('click',()=>{scope='ctr';filt='all';openGrp='';$('gq').value='';gNew=pref.get('gNew','1')==='1';gName=pref.get('gName','0')==='1';drawGal();open('gal')});
 $('scope').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){scope=b.dataset.s;openGrp='';drawGal()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;openGrp='';drawGal()}});
+$('gq').addEventListener('input',()=>{openGrp='';drawGal()});
 $('sortT').addEventListener('click',e=>{const b=e.target.closest('[data-o]');/* two switches: Newest first = order by when entered (off = A\u2013Z); By name = list of names with small photos (off = photo grid) */
   if(b){if(b.dataset.o==='new')gNew=!gNew;else gName=!gName;pref.set('gNew',gNew?'1':'0');pref.set('gName',gName?'1':'0');drawGal();$('gal').querySelector('.sb').scrollTop=0}});
 
