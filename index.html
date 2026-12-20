@@ -389,7 +389,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v109';
+const VER='camera v110';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -769,7 +769,7 @@ function drawPend(){
 $('pend').addEventListener('click',()=>{const tg=targets();if(!(tg.ait||tg.od)){odDraw();open('set')}else{synDraw();$('syn').hidden=false;sync()}});
 /* Sync status window: what is holding each photo back, the last error in plain words, and how to fix it */
 function synExplain(e){const s=String(e||''),n=+(s.match(/\b(\d{3})\b/)||[])[1];
-  if(/signin/i.test(s)||n===401)return['OneDrive sign-in expired','Open \u2699\ufe0f Settings and tap Sign in to OneDrive again (cmann6@outlook.com).',true];
+  if(/signin/i.test(s)||n===401)return['OneDrive sign-in expired','Open \u2699\ufe0f Settings and tap Sign in to OneDrive again.',true];
   if(n===403)return['OneDrive refused the upload','The account doesn\u2019t have permission for that folder. Sign out and back in to OneDrive in Settings. If it keeps happening, check the "AIT Photos" folder still exists and isn\u2019t shared read-only.',true];
   if(n===507||/quota|storage/i.test(s))return['OneDrive is full','Free up space in OneDrive (or add storage), then tap Try again.',false];
   if(n===429||n===503||n===502||n===504||n===500)return['OneDrive is busy right now','Nothing to fix \u2014 Microsoft is slowing uploads. Wait a minute and tap Try again; it also retries every 30 seconds.',false];
