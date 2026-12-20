@@ -55,7 +55,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #shoot{flex:1 1 100%!important}
 #armNext,#armX,#armDet{flex:1 1 0!important;min-height:50px}
 #armDet{border-radius:999px;background:#000d;border:2px solid var(--A);font-size:16px;font-weight:700}
-#armDet[hidden]{display:none}
+#armDet[hidden],#armX[hidden]{display:none!important}
 #armNext{padding:0 16px;border-radius:999px;background:var(--c);border:2px solid #fff6;font-size:17px;font-weight:800}
 #armNext[hidden]{display:none}
 #subs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
@@ -322,7 +322,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v70';
+const VER='camera v71';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 const CATS=[{k:'W',n:'Waste'},{k:'A',n:'Assets'},{k:'L',n:'Licensing'},{k:'C',n:'Center'},{k:'H',n:'Hero'},{k:'T',n:'Trash'}];
 const catN=k=>CATS.find(c=>c.k===k).n;
@@ -413,7 +413,10 @@ function drawArm(){setFocus();
   $('armN').textContent=(n?`${n} taken`:`Tap here to take photos`)+ax;
   /* Details button only once this photo group has at least one photo */
   const setN=armed.sk?metas().filter(p=>p.center===ctr&&p.sk===armed.sk&&p.ser===armed.ser).length+queue.filter(j=>j.sk===armed.sk&&j.ser===armed.ser).length:0;
-  $('armNext').hidden=true;$('armDet').hidden=!(detOn()&&isAsset(armed)&&armed.sk&&setN>0);
+  const needDet=detOn()&&isAsset(armed)&&armed.sk&&setN>0,detSaved=needDet&&!!(getDet(ctr,armed.sk,armed.ser)||{})._saved;
+  $('armNext').hidden=true;$('armDet').hidden=!needDet;
+  /* Done only after the asset details are filled in and saved */
+  $('armX').hidden=needDet&&!detSaved;$('armDet').textContent=needDet&&detSaved?'\ud83d\udcdd Edit details':'\ud83d\udcdd Details';
   const subs=grpOf(k,armed.label);
   $('subs').innerHTML=subs.length>1?subs.map(s=>{const c=metas().filter(p=>p.center===ctr&&p.cat===k&&p.label===s.n&&inSet(p)).length+queue.filter(j=>j.k===k&&j.label===s.n&&inSet(j)).length;
     return`<button data-sub="${esc(s.n)}" aria-pressed="${s.n===armed.label}">${esc(s.s)}${c?`<i>\u2713 ${c}</i>`:''}</button>`}).join(''):'';
@@ -505,7 +508,7 @@ $('armNext').addEventListener('click',()=>{if(!armed)return;const nx=nextOf(arme
 $('armX').addEventListener('click',()=>{const a=armed,k=a?.cat;disarm();$('pkq').value='';focusG='';for(const x in gA)delete gA[x];
   if(a&&a.sk)toast(`Set ${a.ser} complete \u00b7 ${titleOf(k,a.label,a.asset)}`);
   const back=()=>{if(k&&LISTS[k])openPk(k)};
-  if(detOn()&&isAsset(a)&&a.sk&&metas().some(p=>p.center===$('center').value&&p.sk===a.sk&&p.ser===a.ser)){openDet(a,'end',back);return}
+  /* only Done leaves the item; the details page always returns to the camera bar */
   back()});
 
 /* ---------- taking photos: grab the frame now, finish saving in the background, one at a time ---------- */
@@ -921,7 +924,7 @@ async function saveDet(){const x=detCtx;if(!x)return;const d=readDet();
   pref.set('locs',JSON.stringify([d.loc,...recentLocs().filter(l=>l!==d.loc)].slice(0,6)));
   /* photos already synced are sent again so their metadata carries the details */
   for(const m of metas().filter(p=>p.center===x.c&&p.sk===x.sk&&p.ser===x.ser)){const p=await get(m.id);if(!p)continue;markChanged(p);if(x.sk==='A:free'&&p.cat==='A')p.label=d.name;await put(p)}
-  closeDetForm();toast('Asset details saved');updNet();sync()}
+  closeDetForm();toast('Asset details saved');updNet();sync();if(armed)drawArm()}
 function closeDetForm(){const x=detCtx;detCtx=null;$('adet').hidden=true;if(x&&x.after)x.after()}
 $('adSave').addEventListener('click',saveDet);
 $('adPhotos').addEventListener('click',()=>{const d=readDet();d._saved=0;setDet(detCtx.c,detCtx.sk,detCtx.ser,d);closeDetForm()});
