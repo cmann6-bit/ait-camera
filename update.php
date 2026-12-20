@@ -13,7 +13,7 @@ function get($url, $accept = 'application/vnd.github+json'){ global $TOKEN, $las
   $h = ['User-Agent: ait-camera-updater', "Accept: $accept"];
   if ($TOKEN) $h[] = "Authorization: Bearer $TOKEN";
   $c = curl_init($url);
-  curl_setopt_array($c, [CURLOPT_RETURNTRANSFER=>1, CURLOPT_FOLLOWLOCATION=>1, CURLOPT_TIMEOUT=>30, CURLOPT_HTTPHEADER=>$h]);
+  curl_setopt_array($c, [CURLOPT_RETURNTRANSFER=>1, CURLOPT_FOLLOWLOCATION=>1, CURLOPT_TIMEOUT=>30, CURLOPT_CONNECTTIMEOUT=>15, CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4, CURLOPT_HTTPHEADER=>$h]);
   $b = curl_exec($c); $code = curl_getinfo($c, CURLINFO_HTTP_CODE); $err = curl_error($c); curl_close($c);
   $lastErr = "HTTP $code" . ($err ? " $err" : '');
   return $code === 200 ? $b : false; }
