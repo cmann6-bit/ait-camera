@@ -439,6 +439,12 @@ textarea.f{resize:vertical;font:inherit}
     <div class="row"><button class="btn" id="reMeta">Update metadata on synced photos</button></div>
     <div class="row"><button class="btn bad" id="clearSynced">Remove synced photos from phone</button></div>
     <div class="note" id="stats"></div>
+    <h3 style="margin:22px 0 6px">Bring photos back from OneDrive</h3>
+    <div class="note" style="margin:0 0 8px">Downloads a center's photos from OneDrive back onto this phone, with their names, groups and asset details, so you can keep adding to them. Photos already on the phone are skipped.</div>
+    <div class="row"><button class="btn" id="rbList">Find centers in OneDrive</button></div>
+    <select class="f" id="rbCtr" hidden style="margin-top:8px"></select>
+    <div class="note" id="rbSt" style="margin:8px 0"></div>
+    <div class="row"><button class="btn" id="rbGo" hidden style="background:#0a84ff;color:#fff">Download this center</button><button class="btn" id="rbStop" hidden>Stop</button></div>
     <h3 style="margin:22px 0 6px">Move photos to another center</h3>
     <div class="note" style="margin:0 0 8px">Moves every photo from one center number to another. Photo IDs, numbers and details stay the same; only the center number changes in the file names, the OneDrive folder and the metadata.</div>
     <label for="mvFrom">From center</label><select class="f" id="mvFrom"></select>
@@ -451,7 +457,7 @@ textarea.f{resize:vertical;font:inherit}
 
 <script>
 {
-const VER='camera v129';
+const VER='camera v130';
 document.getElementById('ver').textContent=VER.replace('camera ','');
 /* new version check: when the server has a newer version, the version turns red; tap it to reload */
 const verNum=s=>+((String(s).match(/v(\d+)/)||[])[1]||0);
@@ -481,7 +487,7 @@ const mem=new Map();let dbp=null;
 function db(){if(dbp)return dbp;dbp=new Promise(res=>{try{const r=indexedDB.open('aitcam',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return dbp}
 async function tx(mode,fn){const d=await db();if(!d)return fn(null);return new Promise((res,rej)=>{const t=d.transaction('photos',mode),s=t.objectStore('photos');let out;Promise.resolve(fn(s)).then(v=>out=v);t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
 const idx=new Map();
-const meta=p=>({id:p.id,cat:p.cat,ts:p.ts,center:p.center,label:p.label||'',seq:p.seq||0,sk:p.sk??oldSk(p),ser:p.ser||1,gts:p.gts||p.ts,synced:!!p.synced,thumb:p.thumb||'',mt:p.mt||p.ts});
+const meta=p=>({id:p.id,cat:p.cat,ts:p.ts,center:p.center,label:p.label||'',seq:p.seq||0,sk:p.sk??oldSk(p),ser:p.ser||1,gts:p.gts||p.ts,synced:!!p.synced,thumb:p.thumb||'',mt:p.mt||p.ts,odId:p.odId||''});
 const put=p=>{idx.set(p.id,meta(p));return tx('readwrite',s=>{if(!s){mem.set(p.id,p);return}s.put(p)})};
 const del=id=>{idx.delete(id);return tx('readwrite',s=>{if(!s){mem.delete(id);return}s.delete(id)})};
 const get=id=>tx('readonly',s=>s?new Promise(r=>{const q=s.get(id);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):mem.get(id));
@@ -899,6 +905,63 @@ addEventListener('beforeunload',e=>{if(queue.length||(!$('pend').hidden&&!$('pen
 /* ---------- counts: photos saved on this phone for the current center number ---------- */
 /* counts read groups/photos: "2/30" = 2 photo groups with 30 photos in all */
 const GP=(ps,extra=0)=>{const n=ps.length+extra;if(!n)return'';const g=new Set(ps.map(p=>p.center+"|"+(p.gts||p.ts))).size||1;return g+'/'+n};
+/* ---------- bring a center's photos back from OneDrive ---------- */
+async function odKids(t,path,files){const out=[];let u=`${GR}/root:/${enc(path)}:/children?$top=999`;
+  while(u){const r=await fetch(u,{headers:{Authorization:'Bearer '+t}});if(r.status===404)return out;if(!r.ok)throw new Error('OneDrive '+r.status);const j=await r.json();
+    (j.value||[]).forEach(f=>{if(files?f.file:f.folder)out.push(f)});u=j['@odata.nextLink']||''}return out}
+/* drop the old EXIF/XMP blocks from a downloaded file: the app writes fresh ones on the next upload */
+function stripApp1(buf){const b=new Uint8Array(buf);if(b[0]!==0xff||b[1]!==0xd8)return b;const parts=[b.subarray(0,2)];let i=2;
+  while(i+4<=b.length&&b[i]===0xff){const m=b[i+1];if(m===0xda){parts.push(b.subarray(i));break}const L=(b[i+2]<<8)|b[i+3];if(m!==0xe1)parts.push(b.subarray(i,i+2+L));i+=2+L}
+  if(i+4>b.length)return b;let n=0;parts.forEach(x=>n+=x.length);const o=new Uint8Array(n);let q=0;parts.forEach(x=>{o.set(x,q);q+=x.length});return o}
+function readXmp(buf){const s=new TextDecoder('latin1').decode(new Uint8Array(buf).subarray(0,Math.min(buf.byteLength,200000)));const out={};
+  const un=v=>decodeURIComponent(escape(v.replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')));
+  for(const m of s.matchAll(/<ait:(\w+)>([\s\S]*?)<\/ait:\1>/g)){try{out[m[1]]=un(m[2])}catch(e){out[m[1]]=m[2]}}
+  const dt=s.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);if(dt)out._dt=new Date(+dt[1],dt[2]-1,+dt[3],+dt[4],+dt[5],+dt[6]).getTime();return out}
+let rbStop=false;
+$('rbList').addEventListener('click',async()=>{if(!navigator.onLine){$('rbSt').textContent='You\u2019re offline.';return}
+  const t=await odAccess();if(!t){$('rbSt').textContent='Sign in to OneDrive first (above).';return}
+  $('rbSt').textContent='Looking in OneDrive\u2026';
+  try{const fs=(await odKids(t,odFolder(),false)).filter(f=>/^\d{4}$/.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));
+    if(!fs.length){$('rbSt').textContent=`No center folders found in ${odFolder()}.`;return}
+    const on={};metas().forEach(p=>{on[p.center]=(on[p.center]||0)+1});
+    $('rbCtr').innerHTML=fs.map(f=>`<option value="${esc(f.name)}">${esc(f.name)}${on[f.name]?` \u00b7 ${on[f.name]} on this phone`:' \u00b7 none on this phone'}</option>`).join('');
+    if(fs.some(f=>f.name===$('center').value))$('rbCtr').value=$('center').value;
+    $('rbCtr').hidden=$('rbGo').hidden=false;$('rbSt').textContent=`${fs.length} center${fs.length>1?'s':''} in OneDrive. Pick one and tap Download.`}
+  catch(e){$('rbSt').textContent='Couldn\u2019t read OneDrive: '+e.message}});
+$('rbStop').addEventListener('click',()=>{rbStop=true});
+$('rbGo').addEventListener('click',async()=>{const c=$('rbCtr').value;if(!c)return;const t=await odAccess();if(!t){$('rbSt').textContent='Sign in to OneDrive first.';return}
+  rbStop=false;$('rbGo').disabled=true;$('rbStop').hidden=false;
+  try{
+    const files=[];for(const cat of CATS){if(rbStop)break;$('rbSt').textContent=`Listing ${catN(cat.k)}\u2026`;
+      (await odKids(t,odFolder()+'/'+c+'/'+catN(cat.k),true)).filter(f=>/\.jpe?g$/i.test(f.name)).forEach(f=>files.push({f,k:cat.k}))}
+    const have=new Set(),haveN=new Set();for(const m of metas()){const p=m;if(p.odId)have.add(p.odId);haveN.add(fname(p))}
+    const todo=files.filter(({f})=>!have.has(f.id)&&!haveN.has(f.name));
+    let got=0,skip=files.length-todo.length,bad=0;
+    for(const {f,k} of todo){if(rbStop)break;$('rbSt').textContent=`Downloading ${got+1} of ${todo.length}${skip?` (${skip} already on phone)`:''}\u2026`;
+      try{let r=f['@microsoft.graph.downloadUrl']?await fetch(f['@microsoft.graph.downloadUrl']):null;
+        if(!r||!r.ok)r=await fetch(`${GR}/items/${f.id}/content`,{headers:{Authorization:'Bearer '+(await odAccess())}});
+        if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer(),x=readXmp(buf);
+        /* name: "0011-091843-2 Assets_Item 2026-12-20.jpg" -> photo ID time, photo number, date */
+        const nm=f.name.match(/^(\d{4})-(\d\d)(\d\d)(\d\d)-(\d+)\s.*?(\d{4})-(\d\d)-(\d\d)\.jpe?g$/i);
+        const gts=nm?new Date(+nm[6],nm[7]-1,+nm[8],+nm[2],+nm[3],+nm[4]).getTime():(x._dt||Date.now()),seq=nm?+nm[5]:1;
+        const label=x.item||x.assetName||(f.name.split('_').slice(1).join('_').replace(/\s\d{4}-\d\d-\d\d\.jpe?g$/i,''))||'';
+        const sk=skOf(k,label,'');
+        const same=metas().find(p=>p.center===c&&p.sk===sk&&p.gts===gts);
+        const ser=same?same.ser:Math.max(0,...metas().filter(p=>p.center===c&&p.sk===sk).map(p=>p.ser))+1;
+        const clean=new Blob([stripApp1(buf)],{type:'image/jpeg'}),data=await toData(clean);
+        let thumb=data;try{const bmp=await createImageBitmap(clean);thumb=draw(bmp,bmp.width,bmp.height,400,.7);bmp.close?.()}catch(e){}
+        const ts=x._dt&&x._dt>=gts?x._dt:gts+seq;
+        const p={id:ts.toString(36)+Math.random().toString(36).slice(2,6),cat:k,ts,center:c,label,seq,gts,sk:sk||'',ser,data,thumb,synced:true,odDone:true,aitDone:true,odId:f.id,mt:ts};
+        if(x.latitude&&x.longitude)p.gps={lat:+x.latitude,lon:+x.longitude,acc:+(x.gpsAccuracyMeters||0),alt:null};
+        await put(p);
+        /* asset details come back from the photo's metadata (kept if this group already has details here) */
+        const d={name:x.assetName||'',dept:x.department||'',loc:x.location||'',make:x.manufacturer||'',model:x.model||'',serial:x.serial||'',condition:x.condition||'',qty:x.quantity||'',inService:x.inService||'',vq:x.vq||'',vqNum:x.vqNumber||'',vqStd:x.vqStandard||'',vqComment:x.vqComment||'',comments:x.comments||''};
+        if(Object.values(d).some(Boolean)&&!getDet(c,sk,ser)){d._saved=1;setDet(c,sk,ser,d)}
+        got++}catch(e){bad++;console.warn(e)}}
+    $('rbSt').textContent=(rbStop?'Stopped. ':'')+`Brought back ${got} photo${got!==1?'s':''} for center ${c}.`+(skip?` ${skip} were already on the phone.`:'')+(bad?` ${bad} couldn\u2019t be read.`:'');
+    if(got){$('center').value=c;try{$('center').dispatchEvent(new Event('input'))}catch(e){}drawCounts();updNet()}}
+  catch(e){$('rbSt').textContent='Stopped: '+e.message}
+  $('rbGo').disabled=false;$('rbStop').hidden=true});
 /* ---------- move all photos from one center number to another ---------- */
 function mvDraw(){const sel=$('mvFrom');if(!sel)return;const by={};metas().forEach(p=>{by[p.center]=(by[p.center]||0)+1});
   const cs=Object.keys(by).sort(),cur=sel.value;sel.innerHTML=cs.length?cs.map(c=>`<option value="${esc(c)}">${esc(c||'(none)')} \u00b7 ${by[c]} photo${by[c]>1?'s':''}</option>`).join(''):'<option value="">No photos yet</option>';
